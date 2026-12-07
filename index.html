@@ -271,6 +271,21 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
+/* Collapsible sections on Trends: the heading itself is the button. */
+.sec-toggle { display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; padding: 0 .25rem 0 0; margin: -6px 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.sec-toggle .chev { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--edge); color: var(--bone); flex: none; }
+.sec-toggle .chev svg { transition: transform .2s ease; }
+.sec-toggle[aria-expanded="false"] .chev svg { transform: rotate(-90deg); }
+.sec-toggle:hover .chev { border-color: var(--bone); }
+@media (prefers-reduced-motion: reduce) { .sec-toggle .chev svg { transition: none; } }
+
+/* Pinned wins */
+.hype.pinned { border-color: var(--volt); }
+.hype .pin-tag { display: inline-block; margin-left: .6rem; padding: .2rem .5rem; border: 1px solid currentColor; border-radius: 999px; color: var(--bone); letter-spacing: .08em; }
+
+/* Sort control under At a glance */
+.glance-sort { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0 0 .9rem; }
+
 </style>
 </head>
 <body>
@@ -306,8 +321,9 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       </div>
 
       <section class="section" aria-labelledby="h-wins-recent" style="--accent: var(--volt)">
-        <h2 id="h-wins-recent">Upticks</h2>
-        <p class="muted" style="margin:-.5rem 0 1rem">Your 3 most recent wins.</p>
+        <h2 id="h-wins-recent"><button type="button" class="sec-toggle" data-collapse="upticks" aria-expanded="true" aria-controls="upticks-body">Upticks<span class="chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" focusable="false"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+        <div id="upticks-body">
+        <p class="muted" id="upticks-note" style="margin:-.5rem 0 1rem"></p>
         <ul class="hype-list" id="hype"></ul>
         <div class="btn-row">
           <button class="btn btn-small" type="button" id="qw-toggle" aria-expanded="false" aria-controls="quick-win">Add a win</button>
@@ -325,12 +341,19 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
             <button class="btn" type="button" id="qw-cancel">Cancel</button>
           </div>
         </form>
+        </div>
       </section>
 
       <section class="section" aria-labelledby="h-glance" style="--accent: var(--ion)">
-        <h2 id="h-glance">At a glance</h2>
-        <p class="muted" style="margin:-.5rem 0 1rem">Tap anything here to open its graph.</p>
-        <ul class="ticker" id="ticker"></ul>
+        <h2 id="h-glance"><button type="button" class="sec-toggle" data-collapse="glance" aria-expanded="true" aria-controls="glance-body">At a glance<span class="chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" focusable="false"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
+        <div id="glance-body">
+          <p class="muted" style="margin:-.5rem 0 1rem">Tap anything here to open its graph.</p>
+          <div class="glance-sort" id="glance-sort" hidden>
+            <span class="muted small" id="lbl-sort">Sort exercises</span>
+            <div class="seg" role="group" aria-labelledby="lbl-sort" id="sort-seg"></div>
+          </div>
+          <ul class="ticker" id="ticker"></ul>
+        </div>
       </section>
 
       <section class="section" aria-labelledby="h-strength" style="--accent: var(--volt)">
@@ -439,7 +462,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <div class="view-head">
         <div>
           <h1 id="h-wins" tabindex="-1">Your wins</h1>
-          <p>Every win from the last 12 months: the ones Uptrend spots in your data and the ones you add yourself. The three most recent also show on Trends as Upticks.</p>
+          <p>Every win from the last 12 months: the ones Uptrend spots in your data and the ones you add yourself. Upticks on the Trends page shows your 3 most recent. To keep a favorite there, pin it. You can pin up to 2, and a pinned win stays until you unpin it.</p>
         </div>
       </div>
 
@@ -593,7 +616,8 @@ const toDisplayW = kg => (wUnit() === 'lb' ? kg * LB_PER_KG : kg);
 const fromDisplayW = v => (wUnit() === 'lb' ? v / LB_PER_KG : v);
 const toDisplayL = cm => (lUnit() === 'in' ? cm / CM_PER_IN : cm);
 const fromDisplayL = v => (lUnit() === 'in' ? v * CM_PER_IN : v);
-function setSettings(patch) { state.settings = { ...state.settings, ...patch }; save(); }
+// notify = false saves a display preference without redrawing every chart.
+function setSettings(patch, notify = true) { state.settings = { ...state.settings, ...patch }; save(notify); }
 
 /* ---------- strength math ----------
    Each session gets two numbers:
@@ -654,6 +678,17 @@ function removeWin(id) {
   state.wins.list = state.wins.list.filter(x => x.id !== id);
   if (w.source === 'auto') state.wins.dismissed.push(w.key); // so the app does not add it back
   save();
+}
+// Up to 2 wins can be pinned. A pinned win leads Upticks on Trends and stays until it is unpinned.
+const MAX_PINS = 2;
+function togglePin(id) {
+  const w = state.wins.list.find(x => x.id === id);
+  if (!w) return 'missing';
+  if (w.pinned) { delete w.pinned; save(); return 'unpinned'; }
+  if (state.wins.list.filter(x => x.pinned).length >= MAX_PINS) return 'full';
+  w.pinned = Date.now();
+  save();
+  return 'pinned';
 }
 function replaceWins(list) { state.wins.list = list; save(false); }
 function rememberHype(keys) { state.hype.recent = [...keys, ...state.hype.recent].slice(0, 60); save(false); }
@@ -716,7 +751,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, removeExercise, addManualWin, removeWin, replaceWins, rememberHype, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, removeExercise, addManualWin, removeWin, togglePin, replaceWins, rememberHype, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1209,19 +1244,25 @@ function lastYear() {
   return store.get().wins.list.filter(w => w.t >= cutoff).sort((a, b) => b.t - a.t);
 }
 
-// Home page: the most recent wins, with a mix of areas when there is a choice.
+// Pinned wins, newest first. They are kept even when older than 12 months.
+const pinned = () => store.get().wins.list.filter(w => w.pinned).sort((a, b) => b.t - a.t);
+
+// Upticks on Trends: pinned wins first (2 at most), then the most recent wins,
+// with a mix of areas when there is a choice.
 function featured(max = 3) {
-  const recent = lastYear().slice(0, 12);
+  const pins = pinned().slice(0, store.MAX_PINS);
+  const recent = lastYear().filter(w => !w.pinned).slice(0, 12);
+  max -= pins.length;
   const chosen = [], areas = new Set();
   for (const w of recent) {
     const a = AREA[w.source === 'me' ? 'me' : w.type];
     if (chosen.length < max && !areas.has(a)) { chosen.push(w); areas.add(a); }
   }
   for (const w of recent) if (chosen.length < max && !chosen.includes(w)) chosen.push(w);
-  return chosen.sort((a, b) => b.t - a.t);
+  return [...pins, ...chosen.sort((a, b) => b.t - a.t)];
 }
 
-return { sync, view, lastYear, featured, KICKER };
+return { sync, view, lastYear, featured, KICKER, pinned };
 })();
 
 const app = (() => {
@@ -1481,13 +1522,22 @@ function strengthCard() {
 
 function winCard(w, level, withActions) {
   const v = wins.view(w);
-  const li = h('li', { class: `hype${v.source === 'me' ? ' mine' : ''}` },
-    h('p', { class: 'kicker', text: v.kicker }),
+  const li = h('li', { class: `hype${v.source === 'me' ? ' mine' : ''}${w.pinned ? ' pinned' : ''}` },
+    h('p', { class: 'kicker' }, v.kicker,
+      w.pinned ? h('span', { class: 'pin-tag' }, h('span', { class: 'sr-only', text: ', ' }), 'Pinned') : null),
     h(level, { text: v.headline }),
     v.body ? h('p', { text: v.body }) : null,
     h('p', { class: 'when', text: formatWhen(v.t, false) }));
   if (withActions) {
-    li.append(h('div', { class: 'win-actions' }, h('button', {
+    li.append(h('div', { class: 'win-actions btn-row' }, h('button', {
+      type: 'button', class: 'btn btn-small', 'data-pin': v.id,
+      onclick: () => {
+        const res = store.togglePin(v.id);
+        if (res === 'full') { toast('You can pin 2 wins. Unpin one first, then pin this one.'); return; }
+        toast(res === 'pinned' ? 'Pinned. It now leads Upticks on the Trends page.' : 'Unpinned.');
+        requestAnimationFrame(() => document.querySelector(`#win-list [data-pin="${v.id}"]`)?.focus());
+      },
+    }, w.pinned ? 'Unpin' : 'Pin to Upticks', h('span', { class: 'sr-only', text: `: ${v.headline}` })), h('button', {
       type: 'button', class: 'btn btn-small btn-danger',
       onclick: () => {
         const msg = v.source === 'me' ? `Delete this win? "${v.headline}"` : `Remove this win? "${v.headline}" It won't be added back.`;
@@ -1502,6 +1552,9 @@ function renderHype() {
   const list = $('#hype');
   list.innerHTML = '';
   const top = wins.featured(3);
+  $('#upticks-note').textContent = top.some(w => w.pinned)
+    ? 'Your pinned wins come first, then your most recent. Change your pins on the Wins page.'
+    : 'Your 3 most recent wins. To keep a favorite here, pin it on the Wins page. You can pin up to 2.';
   if (!top.length) {
     list.append(h('li', { class: 'hype' },
       h('p', { class: 'kicker', text: 'Start here' }),
@@ -1524,6 +1577,27 @@ function openCard(id) {
   card.querySelector('h3').focus({ preventScroll: true });
 }
 
+// At a glance lists exercises by how often they are logged (ties go to the most recent) or A to Z.
+const glanceSort = () => store.get().settings.glanceSort || 'used';
+function exercisesForGlance() {
+  const exs = exercisesByRecent();
+  if (glanceSort() === 'az') return exs.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+  const lifts = store.get().lifts;
+  const count = id => lifts.filter(l => l.exerciseId === id).length;
+  return exs.map(e => [e, count(e.id)]).sort((a, b) => b[1] - a[1]).map(([e]) => e);
+}
+function renderGlanceSort(count) {
+  $('#glance-sort').hidden = count < 2;
+  const seg = $('#sort-seg');
+  seg.innerHTML = '';
+  for (const [k, label] of [['used', 'Most used'], ['az', 'A to Z']]) {
+    seg.append(h('button', {
+      type: 'button', 'aria-pressed': String(glanceSort() === k),
+      onclick: () => { store.setSettings({ glanceSort: k }, false); renderTicker(); $('#sort-seg [aria-pressed="true"]').focus(); },
+    }, label));
+  }
+}
+
 function renderTicker() {
   const t = $('#ticker');
   t.innerHTML = '';
@@ -1536,7 +1610,9 @@ function renderTicker() {
   delta || dir ? h('span', { class: cls }, h('span', { 'aria-hidden': 'true', text: arrow(dir) }), sr ? h('span', { class: 'sr-only', text: sr }) : null, delta || '') : null,
   h('span', { class: 'sr-only', text: pressed == null ? ', show graph' : ', show graph below' }))));
 
-  for (const ex of exercisesByRecent()) {
+  const glanceExs = exercisesForGlance();
+  renderGlanceSort(glanceExs.length);
+  for (const ex of glanceExs) {
     const s = inRange(store.liftSeries(ex.id, 'e1rm'));
     let dir = null, sr = '';
     if (s.length > 1) {
@@ -1639,8 +1715,16 @@ function renderWinsPage() {
   }
   const box = $('#win-list');
   box.innerHTML = '';
-  const list = wins.lastYear().filter(w => winFilter === 'all' || w.source === winFilter);
-  if (!list.length) {
+  const keep = w => winFilter === 'all' || w.source === winFilter;
+  const pins = wins.pinned().filter(keep);
+  const list = wins.lastYear().filter(w => !w.pinned && keep(w));
+  if (pins.length) {
+    box.append(h('h3', { class: 'win-month', text: 'Pinned' }));
+    const pl = h('ul', { class: 'hype-list' });
+    pins.forEach(w => pl.append(winCard(w, 'h4', true)));
+    box.append(pl);
+  }
+  if (!list.length && !pins.length) {
     box.append(h('p', { class: 'muted', text: winFilter === 'me' ? 'No wins of your own yet. Add one above.' : 'No wins here yet. Keep logging and they will appear, or add your own above.' }));
     return;
   }
@@ -1927,6 +2011,22 @@ $('#clear').addEventListener('click', () => {
   if (confirm('Erase every entry and exercise on this device? This cannot be undone. Download a backup first if you might want them.')) { store.clearAll(); toast('Everything erased.'); }
 });
 
+/* ---------- collapsible sections on Trends (open unless the person closed them) ---------- */
+function applyCollapse() {
+  const closed = store.get().settings.collapsed || {};
+  document.querySelectorAll('[data-collapse]').forEach(btn => {
+    const open = !closed[btn.dataset.collapse];
+    btn.setAttribute('aria-expanded', String(open));
+    document.getElementById(btn.getAttribute('aria-controls')).hidden = !open;
+  });
+}
+document.querySelectorAll('[data-collapse]').forEach(btn => btn.addEventListener('click', () => {
+  const closed = { ...(store.get().settings.collapsed || {}) };
+  closed[btn.dataset.collapse] = btn.getAttribute('aria-expanded') === 'true';
+  store.setSettings({ collapsed: closed }, false);
+  applyCollapse();
+}));
+
 /* ---------- boot ---------- */
 store.subscribe(() => {
   wins.sync();
@@ -1935,6 +2035,7 @@ store.subscribe(() => {
   if (current === 'wins') renderWinsPage();
   renderData();
   renderExercisePicker();
+  applyCollapse();
   if (store.wUnit() !== shownUnit) { shownUnit = store.wUnit(); renderSets(); }
 });
 if (store.storageOK === false) {
@@ -1949,6 +2050,7 @@ renderSets();
 renderExercisePicker();
 renderData();
 resetWhen();
+applyCollapse();
 route(false);
 
 return {  };
