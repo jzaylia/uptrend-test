@@ -266,6 +266,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 @media (max-width: 560px) {
   .set-row { grid-template-columns: 3.2rem 1fr 1fr 44px; }
   .topbar { justify-content: center; }
+  /* On phones the logo gets its own row; the friends button sits in that row's right corner. */
+  .friends-btn { position: absolute; top: calc(.75rem + 17px - 22px); right: clamp(1rem, 4vw, 2.5rem); } /* centered on the 34px logo */
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -330,6 +332,14 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 .btn-danger-solid { background: var(--flare); border-color: var(--flare); color: var(--void); }
 .btn-danger-solid:hover { filter: brightness(1.08); }
 
+/* Friends button (top-right of the header) and the share dialog */
+.brand { margin-right: auto; }
+.friends-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--graphite); color: var(--bone); cursor: pointer; flex: none; }
+.friends-btn:hover { border-color: var(--volt); color: var(--volt); }
+.dialog.share { border-color: var(--volt); }
+.share-status { color: var(--bone); font-size: var(--fs-xs); min-height: 1em; }
+@media (max-width: 560px) { .brand { margin-right: 0; } }
+
 </style>
 </head>
 <body>
@@ -349,6 +359,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
         <li><a href="#settings" data-nav="settings" class="nav-icon" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="sr-only">Settings</span></a></li>
       </ul>
     </nav>
+    <button class="friends-btn" type="button" id="share-open" aria-haspopup="dialog" title="Share with a friend"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19.5c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17.2" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.4 13.8c2.8.3 4.8 2.4 4.8 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Share Uptrend with a friend</span></button>
   </header>
 
   <main id="main">
@@ -670,6 +681,25 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <div class="btn-row">
         <button class="btn btn-danger-solid" type="submit">Confirm erase</button>
         <button class="btn" type="button" id="erase-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog share" id="share-dialog" aria-labelledby="share-title" aria-describedby="share-desc">
+    <form class="stack" id="f-share" novalidate>
+      <h2 id="share-title">Share Uptrend with a friend</h2>
+      <p id="share-desc">Text a friend the link. They get their own fresh copy of Uptrend. Nothing you have logged is shared.</p>
+      <div class="field">
+        <label for="share-msg">Your message</label>
+        <span class="field-hint" id="share-hint">Change it however you like. The link is added if you take it out.</span>
+        <textarea id="share-msg" rows="4" maxlength="500" aria-describedby="share-hint"></textarea>
+      </div>
+      <p class="share-status" id="share-status" aria-live="polite"></p>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Send a text</button>
+        <button class="btn" type="button" id="share-more" hidden>More ways to share</button>
+        <button class="btn" type="button" id="share-copy">Copy link</button>
+        <button class="btn" type="button" id="share-close">Close</button>
       </div>
     </form>
   </dialog>
@@ -2531,6 +2561,37 @@ $('#email-data').addEventListener('click', async () => {
   document.body.append(a); a.click(); a.remove();
   toast(`${csvName} downloaded. Your email app should open next; attach the file there.`);
 });
+
+/* ---------- share with a friend (friends button in the header) ---------- */
+// Only the link is shared, never anyone's data. Change this to the real address when Uptrend is published.
+const SHARE_URL = 'https://jzaylia.github.io/uptrend-test/';
+const SHARE_TEXT = `I've been using Uptrend to track my workouts and how I feel. Take a look: ${SHARE_URL}`;
+const shareDialog = $('#share-dialog');
+const shareMessage = () => { const m = $('#share-msg').value.trim() || SHARE_TEXT; return m.includes(SHARE_URL) ? m : `${m} ${SHARE_URL}`; };
+$('#share-open').addEventListener('click', () => {
+  $('#share-msg').value = SHARE_TEXT;
+  $('#share-status').textContent = '';
+  $('#share-more').hidden = !navigator.share;
+  shareDialog.showModal();
+  $('#f-share button[type="submit"]').focus();
+});
+$('#f-share').addEventListener('submit', e => {
+  e.preventDefault();
+  // sms:?&body= opens the messaging app with the text filled in on iPhone, Android, and Mac.
+  const a = h('a', { href: `sms:?&body=${encodeURIComponent(shareMessage())}` });
+  document.body.append(a); a.click(); a.remove();
+  $('#share-status').textContent = 'Your messaging app should open with the message ready to send. If nothing opens on this device, use Copy link and paste it into a text.';
+});
+$('#share-more').addEventListener('click', async () => {
+  try { await navigator.share({ title: 'Uptrend', text: shareMessage() }); shareDialog.close(); }
+  catch (err) { if (err.name !== 'AbortError') $('#share-status').textContent = 'Sharing did not open here. Use Send a text or Copy link instead.'; }
+});
+$('#share-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(SHARE_URL); $('#share-status').textContent = 'Link copied. Paste it into a text or any message.'; }
+  catch { $('#share-status').textContent = `Copying did not work here. The link is ${SHARE_URL}`; }
+});
+$('#share-close').addEventListener('click', () => shareDialog.close());
+shareDialog.addEventListener('close', () => $('#share-open').focus());
 
 /* ---------- collapsible sections on Trends (open unless the person closed them) ---------- */
 function applyCollapse() {
