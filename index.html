@@ -318,6 +318,18 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 .journal-list .meta { color: var(--fog); font: 500 var(--fs-xs)/1.3 var(--font-data); }
 .j-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* PR cards: estimated max and tested 1-rep max as separate records */
+.pr-block { display: grid; gap: .4rem; }
+.pr-block + .pr-block { padding-top: .8rem; margin-top: .3rem; border-top: 1px solid var(--line); }
+.pr-card .one-rep .kicker { color: var(--ion); }
+
+/* Erase everything warning */
+.dialog { width: min(92vw, 480px); padding: clamp(1.1rem, 3vw, 1.6rem); border: 1.5px solid var(--flare); border-radius: var(--radius-lg); background: var(--graphite); color: var(--bone); }
+.dialog::backdrop { background: rgba(5, 6, 9, .78); }
+.dialog h2 { font: 700 var(--fs-lg)/1.2 var(--font-display); }
+.btn-danger-solid { background: var(--flare); border-color: var(--flare); color: var(--void); }
+.btn-danger-solid:hover { filter: brightness(1.08); }
+
 </style>
 </head>
 <body>
@@ -444,7 +456,9 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
               <div class="sets" id="sets"></div>
               <div class="btn-row" style="margin-top:.6rem">
                 <button class="btn btn-small" type="button" id="add-set">Add set</button>
+                <button class="btn btn-small" type="button" id="one-rep" aria-describedby="one-rep-hint">Log a 1-rep max</button>
               </div>
+              <p class="field-hint" id="one-rep-hint" style="margin-top:.4rem">A 1-rep max is one set of 1 rep at the heaviest weight you can lift. It gets its own record on the PRs page.</p>
               <p class="error" id="sets-err" aria-live="polite"></p>
             </fieldset>
             <p class="live-stats" id="live-stats" aria-live="polite"></p>
@@ -522,7 +536,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
         </div>
       </div>
       <div class="pr-grid" id="pr-list"></div>
-      <p class="muted small" style="margin-top:1.25rem">For exercises with weight, your PR is your highest estimated max: the most you could likely lift once, worked out from your best set. For exercises without weight, like pull-ups, it is the most total reps in one session.</p>
+      <p class="muted small" style="margin-top:1.25rem">For exercises with weight, your PR is your highest estimated max: the most you could likely lift once, worked out from your best set. For exercises without weight, like pull-ups, it is the most total reps in one session. Your 1-rep max is tracked on its own: the heaviest weight you have lifted in a set of exactly 1 rep.</p>
     </section>
 
     <!-- ================= WINS ================= -->
@@ -631,6 +645,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
           <li><strong>Estimated max</strong> is the most you could likely lift once, worked out from your best set with the Epley formula: weight × (1 + reps ÷ 30). More weight or more reps at the same weight both push it up.</li>
           <li><strong>Volume</strong> is reps × weight, added up across every set. More sets push it up.</li>
           <li>Moves logged with no weight, like pull-ups, chart total reps across all sets.</li>
+          <li><strong>1-rep max</strong> is not estimated. It is the heaviest weight you have actually lifted in a set of exactly 1 rep, and the PRs page keeps it as its own record.</li>
         </ul>
       </section>
     </section>
@@ -640,6 +655,24 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
     <span>Uptrend: higher highs, higher lows. Your data stays on this device.</span>
     <span>Test build</span>
   </footer>
+
+  <dialog class="dialog" id="erase-dialog" aria-labelledby="erase-title" aria-describedby="erase-warn">
+    <form class="stack" id="f-erase" novalidate>
+      <h2 id="erase-title">Erase everything?</h2>
+      <p id="erase-warn">This deletes every workout, measurement, check-in, win, journal entry, and setting on this device. <strong>It cannot be undone.</strong></p>
+      <p class="muted">If you might want any of it later, download a backup first.</p>
+      <div class="btn-row"><button class="btn btn-small" type="button" id="erase-backup">Download a backup first</button></div>
+      <div class="field">
+        <label for="erase-word">To confirm, type the word Erase</label>
+        <input type="text" id="erase-word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="erase-err">
+      </div>
+      <p class="error" id="erase-err" aria-live="polite"></p>
+      <div class="btn-row">
+        <button class="btn btn-danger-solid" type="submit">Confirm erase</button>
+        <button class="btn" type="button" id="erase-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
@@ -812,6 +845,20 @@ function prHistory(exId) {
   return { weighted, list };
 }
 
+// Tested 1-rep max, kept apart from the estimated max: the heaviest weight lifted in a set of exactly 1 rep.
+// Each session whose heaviest single beats every earlier single sets a new 1-rep max PR.
+function oneRepHistory(exId) {
+  const list = [];
+  let best = 0;
+  for (const l of state.lifts.filter(x => x.exerciseId === exId).sort((a, b) => a.t - b.t)) {
+    const v = Math.max(0, ...l.sets.filter(x => x.reps === 1 && x.weight > 0).map(x => x.weight));
+    if (v <= 0 || v <= best + 1e-9) continue;
+    list.push({ t: l.t, v, gain: best ? v - best : 0, entry: l });
+    best = v;
+  }
+  return list;
+}
+
 /* ---------- series for charts ---------- */
 function liftSeries(exId, metric) {
   return state.lifts.filter(l => l.exerciseId === exId).sort((a, b) => a.t - b.t).map(l => {
@@ -870,7 +917,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1914,6 +1961,13 @@ $('#sets').addEventListener('input', e => {
   const i = +e.target.dataset.i, f = e.target.dataset.f;
   if (f) { sets[i][f] = e.target.value; liveStats(); }
 });
+$('#one-rep').addEventListener('click', () => {
+  sets = [{ reps: '1', weight: '' }];
+  renderSets();
+  $('#sets-err').textContent = '';
+  $('#sets input[data-f="weight"]').focus();
+  toast('Ready for a 1-rep max: one set of 1 rep. Enter the weight you lifted.');
+});
 $('#add-set').addEventListener('click', () => {
   const last = sets[sets.length - 1];
   sets.push({ reps: last.reps, weight: last.weight });
@@ -2049,7 +2103,7 @@ function renderMoodRows() {
       h('legend', { text: store.MOOD_LABEL[kind] }),
       h('p', { class: 'field-hint', id: `hint-${kind}`, text: hints[kind] }));
     const faces = h('div', { class: 'faces' });
-    for (const [v, cls] of [[3, 'f-good'], [2, 'f-okay'], [1, 'f-rough']]) {
+    for (const [v, cls] of [[1, 'f-rough'], [2, 'f-okay'], [3, 'f-good']]) { // negative to positive, left to right
       const span = h('span');
       span.innerHTML = faceSVG(v);
       span.append(store.FACE_LABEL[v]);
@@ -2148,9 +2202,36 @@ $('#sample').addEventListener('click', () => {
   store.loadSample();
   toast('Sample data loaded. Open Trends to see the graphs.');
 });
+// Erase everything: a warning dialog where the person types "Erase", then presses Confirm erase.
+const eraseDialog = $('#erase-dialog');
+let erased = false;
 $('#clear').addEventListener('click', () => {
-  if (confirm('Erase every entry and exercise on this device? This cannot be undone. Download a backup first if you might want them.')) { store.clearAll(); toast('Everything erased.'); }
+  erased = false;
+  $('#f-erase').reset();
+  $('#erase-err').textContent = '';
+  $('#erase-word').removeAttribute('aria-invalid');
+  eraseDialog.showModal();
+  $('#erase-word').focus();
 });
+$('#erase-backup').addEventListener('click', () => {
+  downloadFile(`uptrend-backup-${localNow().slice(0, 10)}.json`, store.exportJSON(), 'application/json');
+  $('#erase-err').textContent = 'Backup downloaded. Your data is still here.';
+});
+$('#erase-cancel').addEventListener('click', () => eraseDialog.close());
+$('#f-erase').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#erase-word').value.trim().toLowerCase() !== 'erase') {
+    $('#erase-err').textContent = 'Type the word Erase in the box to confirm. Nothing has been erased.';
+    $('#erase-word').setAttribute('aria-invalid', 'true');
+    $('#erase-word').focus();
+    return;
+  }
+  erased = true;
+  store.clearAll();
+  eraseDialog.close();
+  toast('Everything erased.');
+});
+eraseDialog.addEventListener('close', () => { (erased ? $('#h-settings') : $('#clear')).focus(); });
 
 /* ---------- renaming exercises (Trends strength card, Log, and Settings share this) ---------- */
 const PENCIL = () => pencilSvg(h('span', { class: 'ico', 'aria-hidden': 'true' }));
@@ -2229,26 +2310,42 @@ function renderPRs() {
   const box = $('#pr-list');
   box.innerHTML = '';
   const st = store.get(), W = store.wUnit();
-  const items = st.exercises.map(ex => ({ ex, ...store.prHistory(ex.id) })).filter(x => x.list.length)
-    .sort((a, b) => b.list[b.list.length - 1].t - a.list[a.list.length - 1].t);
+  const lastT = x => Math.max(x.list.length ? x.list[x.list.length - 1].t : 0, x.one.length ? x.one[x.one.length - 1].t : 0);
+  const items = st.exercises.map(ex => ({ ex, ...store.prHistory(ex.id), one: store.oneRepHistory(ex.id) }))
+    .filter(x => x.list.length || x.one.length).sort((a, b) => lastT(b) - lastT(a));
   if (!items.length) {
     box.append(emptyCard('No PRs yet', 'Log any exercise and your best shows up here. Beat it later and the new PR takes its place.', 'Log a workout', '#f-lift-h'));
     return;
   }
-  for (const { ex, weighted, list } of items) {
-    const pr = list[list.length - 1];
-    const label = weighted ? 'Est. max' : 'Total reps';
-    const regionId = `prh-${ex.id}`;
+  for (const item of items) {
+    const { ex, weighted, list, one } = item;
     const card = h('article', { class: 'card pr-card', id: `pr-${ex.id}`, 'aria-labelledby': `prt-${ex.id}` },
-      h('p', { class: 'kicker', text: label }),
-      h('h2', { id: `prt-${ex.id}`, text: ex.name }),
-      h('p', { class: 'pr-val' }, h('span', { class: 'big', text: weighted ? num(store.toDisplayW(pr.v)) : String(Math.round(pr.v)) }), ' ',
-        h('span', { class: 'unit', text: weighted ? `${W} est. max` : 'reps in one session' })),
-      h('p', { class: 'muted small', text: weighted
-        ? `Best set: ${pr.bestSet.reps} ${pr.bestSet.reps === 1 ? 'rep' : 'reps'} at ${num(store.toDisplayW(pr.bestSet.weight))} ${W}.`
-        : `${setsSummary(pr.entry.sets, W)}.` }),
-      h('p', { class: 'when', text: `Set on ${formatWhen(pr.t, false)}. ${list.length > 1 ? `Up ${prText(weighted, pr.gain)} from your last PR.` : 'Your first session set this mark.'}` }));
-    if (list.length > 1) {
+      h('h2', { id: `prt-${ex.id}`, text: ex.name }));
+    if (list.length) {
+      const pr = list[list.length - 1];
+      card.append(h('div', { class: 'pr-block' },
+        h('p', { class: 'kicker', text: weighted ? 'Estimated max' : 'Total reps' }),
+        h('p', { class: 'pr-val' }, h('span', { class: 'big', text: weighted ? num(store.toDisplayW(pr.v)) : String(Math.round(pr.v)) }), ' ',
+          h('span', { class: 'unit', text: weighted ? `${W} est. max` : 'reps in one session' })),
+        h('p', { class: 'muted small', text: weighted
+          ? `From your best set: ${pr.bestSet.reps} ${pr.bestSet.reps === 1 ? 'rep' : 'reps'} at ${num(store.toDisplayW(pr.bestSet.weight))} ${W}.`
+          : `${setsSummary(pr.entry.sets, W)}.` }),
+        h('p', { class: 'when', text: `Set on ${formatWhen(pr.t, false)}. ${list.length > 1 ? `Up ${prText(weighted, pr.gain)} from your last PR.` : 'Your first session set this mark.'}` })));
+    }
+    if (weighted) {
+      const block = h('div', { class: 'pr-block one-rep' }, h('p', { class: 'kicker', text: '1-rep max' }));
+      if (one.length) {
+        const pr = one[one.length - 1];
+        block.append(
+          h('p', { class: 'pr-val' }, h('span', { class: 'big', text: num(store.toDisplayW(pr.v)) }), ' ', h('span', { class: 'unit', text: `${W} lifted once` })),
+          h('p', { class: 'when', text: `Lifted on ${formatWhen(pr.t, false)}. ${one.length > 1 ? `Up ${prText(true, pr.gain)} from your last 1-rep max.` : 'Your first 1-rep max on record.'}` }));
+      } else {
+        block.append(h('p', { class: 'muted small', text: 'None logged yet. To add one, log a set of 1 rep at your heaviest weight, or use Log a 1-rep max on the Log page.' }));
+      }
+      card.append(block);
+    }
+    if (list.length > 1 || one.length > 1) {
+      const regionId = `prh-${ex.id}`;
       const open = openPR.has(ex.id);
       const region = h('div', { class: 'pr-history', id: regionId, hidden: !open });
       const btn = h('button', { type: 'button', class: 'btn btn-small', 'aria-expanded': String(open), 'aria-controls': regionId,
@@ -2256,43 +2353,47 @@ function renderPRs() {
           const now = btn.getAttribute('aria-expanded') !== 'true';
           btn.setAttribute('aria-expanded', String(now));
           region.hidden = !now;
-          if (now) { openPR.add(ex.id); fillPRHistory(region, ex, weighted, list); } else openPR.delete(ex.id);
-        } }, `See PR history (${list.length} PRs)`, h('span', { class: 'sr-only', text: ` for ${ex.name}` }));
+          if (now) { openPR.add(ex.id); fillPRHistory(region, item); } else openPR.delete(ex.id);
+        } }, 'See PR history', h('span', { class: 'sr-only', text: ` for ${ex.name}` }));
       card.append(h('div', { class: 'btn-row' }, btn), region);
-      if (open) requestAnimationFrame(() => fillPRHistory(region, ex, weighted, list));
+      if (open) requestAnimationFrame(() => fillPRHistory(region, item));
     }
     box.append(card);
   }
 }
-function fillPRHistory(region, ex, weighted, list) {
+function fillPRHistory(region, { ex, weighted, list, one }) {
   if (region.dataset.filled) return;
   region.dataset.filled = '1';
   const W = store.wUnit();
-  const series = list.map(p => ({ t: p.t, v: weighted ? store.toDisplayW(p.v) : p.v, entry: p.entry }));
-  const host = h('div');
-  const rows = [...list].reverse();
-  region.append(
-    h('h3', { text: `How your ${ex.name} PR climbed` }),
-    host,
-    h('ol', { class: 'list pr-steps' },
-      rows.map(p => h('li', {},
-        h('span', {}, h('strong', { text: prText(weighted, p.v) }), p.gain ? h('span', { class: 'meta', text: `  up ${prText(weighted, p.gain)}` }) : h('span', { class: 'meta', text: '  first PR' })),
-        h('span', { class: 'meta' }, h('span', { class: 'sr-only', text: ', set on ' }), formatWhen(p.t, false))))),
-    h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => {
-      selectedEx = ex.id;
-      trendsDirty = true;
-      location.hash = 'trends';
-      requestAnimationFrame(() => openCard('card-strength'));
-    } }, `Open the ${ex.name} graph on Trends`)));
-  const latest = list[list.length - 1];
-  prCharts.push(createChart(host, {
-    title: `${ex.name} PRs`, color: COLORS.strength, series,
-    summary: `${list.length} PRs for ${ex.name}, from ${prText(weighted, list[0].v)} on ${formatWhen(list[0].t, false)} to ${prText(weighted, latest.v)} on ${formatWhen(latest.t, false)}.`,
-    format: v => (weighted ? `${num(v)} ${W} est. max` : `${Math.round(v)} reps`),
-    tick: v => num(v),
-    detail: p => setsSummary(p.entry.sets, W),
-    smooth: false, rangeStart: null,
-  }));
+  const section = (title, hist, color, unitWord, isWeight) => {
+    const host = h('div');
+    const fmt = v => (isWeight ? `${num(store.toDisplayW(v))} ${W}` : `${Math.round(v)} reps`);
+    region.append(
+      h('h3', { text: title }),
+      host,
+      h('ol', { class: 'list pr-steps' },
+        [...hist].reverse().map((p, i, arr) => h('li', {},
+          h('span', {}, h('strong', { text: fmt(p.v) }), h('span', { class: 'meta', text: i === arr.length - 1 ? '  first on record' : `  up ${fmt(p.gain)}` })),
+          h('span', { class: 'meta' }, h('span', { class: 'sr-only', text: ', on ' }), formatWhen(p.t, false))))));
+    const first = hist[0], last = hist[hist.length - 1];
+    prCharts.push(createChart(host, {
+      title, color,
+      series: hist.map(p => ({ t: p.t, v: isWeight ? store.toDisplayW(p.v) : p.v, entry: p.entry })),
+      summary: `${hist.length} records, from ${fmt(first.v)} on ${formatWhen(first.t, false)} to ${fmt(last.v)} on ${formatWhen(last.t, false)}.`,
+      format: v => (isWeight ? `${num(v)} ${W} ${unitWord}` : `${Math.round(v)} reps`),
+      tick: v => num(v),
+      detail: p => setsSummary(p.entry.sets, W),
+      smooth: false, rangeStart: null,
+    }));
+  };
+  if (list.length > 1) section(weighted ? `How your ${ex.name} estimated max climbed` : `How your ${ex.name} PR climbed`, list, COLORS.strength, 'est. max', weighted);
+  if (one.length > 1) section(`How your ${ex.name} 1-rep max climbed`, one, COLORS.weight, 'lifted once', true);
+  region.append(h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => {
+    selectedEx = ex.id;
+    trendsDirty = true;
+    location.hash = 'trends';
+    requestAnimationFrame(() => openCard('card-strength'));
+  } }, `Open the ${ex.name} graph on Trends`)));
 }
 
 /* ---------- journal (bottom of Log) ---------- */
@@ -2396,7 +2497,7 @@ function dataCSV() {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function prSummary() {
   return store.get().exercises.map(ex => ({ ex, ...store.prHistory(ex.id) })).filter(x => x.list.length)
-    .map(x => `- ${x.ex.name}: ${prText(x.weighted, x.list[x.list.length - 1].v)}${x.weighted ? ' est. max' : ''}`);
+    .map(x => { const one = store.oneRepHistory(x.ex.id); return `- ${x.ex.name}: ${prText(x.weighted, x.list[x.list.length - 1].v)}${x.weighted ? ' est. max' : ''}${one.length ? `, 1-rep max ${prText(true, one[one.length - 1].v)}` : ''}`; });
 }
 function downloadFile(name, text, type) {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
