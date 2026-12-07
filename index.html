@@ -134,7 +134,7 @@ main { max-width: 1180px; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.5rem) c
 label, legend { font-weight: 600; }
 .field { display: grid; gap: .4rem; }
 .field-hint { color: var(--fog); font-size: var(--fs-xs); font-weight: 400; }
-input[type="text"], input[type="number"], input[type="datetime-local"], select {
+input[type="text"], input[type="number"], input[type="datetime-local"], select, textarea {
   min-height: 44px; width: 100%; padding: .55rem .8rem;
   background: var(--slab); color: var(--bone); border: 1.5px solid var(--edge); border-radius: var(--radius-sm);
   font: 400 var(--fs-sm)/1.3 var(--font-text);
@@ -196,11 +196,22 @@ td.num, th.num { text-align: right; font-family: var(--font-data); }
 }
 .hype::after { content: ""; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(200,255,46,.25), transparent 70%); }
 .hype .kicker { font: 600 var(--fs-xs)/1 var(--font-data); color: var(--volt); text-transform: uppercase; letter-spacing: .12em; }
-.hype h3 { font: 700 var(--fs-md)/1.25 var(--font-display); margin: .5rem 0 .45rem; }
+.hype h3, .hype h4 { font: 700 var(--fs-md)/1.25 var(--font-display); margin: .5rem 0 .45rem; }
 .hype p { color: var(--bone); }
+.hype .when { color: var(--fog); font: 500 var(--fs-xs)/1.3 var(--font-data); margin-top: .6rem; }
+.hype .win-actions { margin-top: .75rem; position: relative; z-index: 1; }
+.hype.mine { border-color: rgba(166,139,255,.55); background: linear-gradient(145deg, rgba(166,139,255,.16), rgba(46,230,255,.08) 60%, transparent), var(--graphite); }
+.hype.mine .kicker { color: var(--uv); }
+.quick-win { margin-top: 1rem; display: grid; gap: 1rem; max-width: 640px; }
+.win-month { margin: 1.75rem 0 .75rem; font: 650 var(--fs-md)/1.25 var(--font-text); color: var(--fog); }
+.ex-explain { margin-top: .5rem; }
 
 .ticker { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
-.ticker li { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem; border-radius: 999px; background: var(--graphite); border: 1px solid var(--line); font: 500 var(--fs-xs)/1.2 var(--font-data); }
+.ticker li { display: inline-flex; }
+.ticker .tk { display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; padding: .45rem .85rem; border-radius: 999px; background: var(--graphite); border: 1.5px solid var(--edge); color: var(--bone); font: 500 var(--fs-xs)/1.2 var(--font-data); cursor: pointer; }
+.ticker .tk:hover { border-color: var(--bone); }
+.ticker .tk[aria-pressed="true"] { border-color: var(--volt); background: var(--slab); box-shadow: 0 0 0 1px var(--volt) inset; }
+.ticker .tk-empty { padding: .45rem .85rem; border-radius: 999px; border: 1px solid var(--line); font: 500 var(--fs-xs)/1.2 var(--font-data); }
 .ticker .tk-name { color: var(--fog); text-transform: uppercase; letter-spacing: .06em; }
 .ticker .up { color: var(--volt); } .ticker .down { color: var(--flare); } .ticker .neutral { color: var(--bone); }
 
@@ -208,6 +219,7 @@ td.num, th.num { text-align: right; font-family: var(--font-data); }
 .jump { display: flex; flex-wrap: wrap; gap: .5rem; }
 .log-grid { display: grid; gap: 1.25rem; }
 form.card { display: grid; gap: 1.1rem; }
+.stack { display: grid; gap: 1.1rem; }
 form.card > h2 { display: flex; align-items: center; gap: .6rem; }
 form.card > h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
 .row-2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
@@ -273,6 +285,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <ul>
         <li><a href="#trends" data-nav="trends">Trends</a></li>
         <li><a href="#log" data-nav="log">Log</a></li>
+        <li><a href="#wins" data-nav="wins">Wins</a></li>
         <li><a href="#data" data-nav="data">Data</a></li>
       </ul>
     </nav>
@@ -292,20 +305,36 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
         </div>
       </div>
 
-      <section class="section" aria-labelledby="h-wins" style="--accent: var(--volt)">
-        <h2 id="h-wins">Wins</h2>
+      <section class="section" aria-labelledby="h-wins-recent" style="--accent: var(--volt)">
+        <h2 id="h-wins-recent">Wins</h2>
         <ul class="hype-list" id="hype"></ul>
-        <button class="btn btn-small" type="button" id="hype-more">Show me fresh words</button>
+        <div class="btn-row">
+          <button class="btn btn-small" type="button" id="qw-toggle" aria-expanded="false" aria-controls="quick-win">Add a win</button>
+          <a class="btn btn-small" href="#wins">See all wins</a>
+        </div>
+        <form class="card quick-win" id="quick-win" novalidate hidden aria-label="Add a win">
+          <div class="field">
+            <label for="qw-text">Your win</label>
+            <span class="field-hint" id="qw-hint">Big or small: a walk, a good night's sleep, a new move you tried.</span>
+            <input type="text" id="qw-text" maxlength="200" autocomplete="off" aria-describedby="qw-hint qw-err">
+          </div>
+          <p class="error" id="qw-err" aria-live="polite"></p>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="submit">Save win</button>
+            <button class="btn" type="button" id="qw-cancel">Cancel</button>
+          </div>
+        </form>
       </section>
 
       <section class="section" aria-labelledby="h-glance" style="--accent: var(--ion)">
         <h2 id="h-glance">At a glance</h2>
+        <p class="muted" style="margin:-.5rem 0 1rem">Tap anything here to open its graph.</p>
         <ul class="ticker" id="ticker"></ul>
       </section>
 
       <section class="section" aria-labelledby="h-strength" style="--accent: var(--volt)">
         <h2 id="h-strength">Strength</h2>
-        <div class="grid-2" id="strength-charts"></div>
+        <div id="strength-charts"></div>
       </section>
 
       <section class="section" aria-labelledby="h-body" style="--accent: var(--ion)">
@@ -336,30 +365,34 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <div class="log-grid">
         <form class="card" id="f-lift" style="--accent: var(--volt)" novalidate aria-labelledby="f-lift-h">
           <h2 id="f-lift-h" tabindex="-1">Workout</h2>
+          <p class="muted">Log one exercise at a time. Save it, then add the next one whenever you like. Your workout doesn't have to be finished first.</p>
           <div class="field">
             <label for="ex-name">Exercise</label>
-            <span class="field-hint" id="ex-hint">Type any exercise. A new name gets its own graph.</span>
-            <input type="text" id="ex-name" list="ex-list" autocomplete="off" aria-describedby="ex-hint ex-err" required>
+            <span class="field-hint" id="ex-hint">Type any exercise, or tap one you've logged before. A new name gets its own graph.</span>
+            <input type="text" id="ex-name" list="ex-list" autocomplete="off" enterkeyhint="next" aria-describedby="ex-hint ex-err" required>
             <datalist id="ex-list"></datalist>
             <div class="chips" id="ex-chips" role="group" aria-label="Your exercises"></div>
             <p class="error" id="ex-err" aria-live="polite"></p>
           </div>
+          <div class="btn-row" id="ex-next-row"><button class="btn btn-primary" type="button" id="ex-next">Next</button></div>
           <p class="muted small" id="ex-last" aria-live="polite"></p>
-          <div class="field">
-            <label for="lift-when">When</label>
-            <input type="datetime-local" id="lift-when" required>
-          </div>
-          <fieldset>
-            <legend>Sets</legend>
-            <p class="field-hint" id="sets-hint">Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.</p>
-            <div class="sets" id="sets"></div>
-            <div class="btn-row" style="margin-top:.6rem">
-              <button class="btn btn-small" type="button" id="add-set">Add set</button>
+          <div class="stack" id="lift-step2" hidden>
+            <fieldset>
+              <legend>Sets for <span id="sets-ex">this exercise</span></legend>
+              <p class="field-hint" id="sets-hint">Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.</p>
+              <div class="sets" id="sets"></div>
+              <div class="btn-row" style="margin-top:.6rem">
+                <button class="btn btn-small" type="button" id="add-set">Add set</button>
+              </div>
+              <p class="error" id="sets-err" aria-live="polite"></p>
+            </fieldset>
+            <p class="live-stats" id="live-stats" aria-live="polite"></p>
+            <div class="field">
+              <label for="lift-when">When</label>
+              <input type="datetime-local" id="lift-when" required>
             </div>
-            <p class="error" id="sets-err" aria-live="polite"></p>
-          </fieldset>
-          <p class="live-stats" id="live-stats" aria-live="polite"></p>
-          <div class="btn-row"><button class="btn btn-primary" type="submit">Save workout</button></div>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">Save exercise</button></div>
+          </div>
         </form>
 
         <form class="card" id="f-body" style="--accent: var(--ion)" novalidate aria-labelledby="f-body-h">
@@ -398,6 +431,39 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
           </div>
         </form>
       </div>
+    </section>
+
+    <!-- ================= WINS ================= -->
+    <section id="view-wins" data-view="wins" aria-labelledby="h-wins" hidden>
+      <div class="view-head">
+        <div>
+          <h1 id="h-wins" tabindex="-1">Your wins</h1>
+          <p>Every win from the last 12 months: the ones VECTOR spots in your data and the ones you add yourself. The three most recent also show on Trends.</p>
+        </div>
+      </div>
+
+      <form class="card" id="f-win" style="--accent: var(--volt)" novalidate aria-labelledby="h-add-win">
+        <h2 id="h-add-win">Add a win</h2>
+        <div class="field">
+          <label for="win-text">What went well?</label>
+          <span class="field-hint" id="win-hint">Big or small: a walk, a good night's sleep, a new move you tried.</span>
+          <textarea id="win-text" rows="3" maxlength="200" aria-describedby="win-hint win-err"></textarea>
+        </div>
+        <div class="field" style="max-width: 320px">
+          <label for="win-when">When</label>
+          <input type="datetime-local" id="win-when">
+        </div>
+        <p class="error" id="win-err" aria-live="polite"></p>
+        <div class="btn-row"><button class="btn btn-primary" type="submit">Save win</button></div>
+      </form>
+
+      <section class="section" aria-labelledby="h-win-list">
+        <div class="view-head" style="margin-bottom:1rem">
+          <h2 id="h-win-list">Last 12 months</h2>
+          <div class="seg" role="group" aria-label="Which wins to show" id="win-filter"></div>
+        </div>
+        <div id="win-list"></div>
+      </section>
     </section>
 
     <!-- ================= DATA ================= -->
@@ -487,6 +553,7 @@ const blank = () => ({
   measures: [],    // {id, kind:'weight'|'waist', t, value}         kg or cm
   moods: [],       // {id, kind, t, value:1|2|3}
   hype: { recent: [] },
+  wins: { list: [], dismissed: [] }, // auto wins: {id, source:'auto', key, t, type, kind, exId, data, pick}; yours: {id, source:'me', t, text}
 });
 
 // Some browsers and private modes block storage. Then the app still works, but only until the page closes.
@@ -502,7 +569,9 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return blank();
-    return { ...blank(), ...JSON.parse(raw) };
+    const data = { ...blank(), ...JSON.parse(raw) };
+    data.wins = { ...blank().wins, ...(data.wins || {}) };
+    return data;
   } catch { return blank(); }
 }
 function save(notify = true) { if (storageOK) localStorage.setItem(KEY, JSON.stringify(state)); if (notify) listeners.forEach(fn => fn(state)); }
@@ -570,6 +639,16 @@ function removeExercise(id) {
   state.lifts = state.lifts.filter(l => l.exerciseId !== id);
   save();
 }
+/* ---------- wins ---------- */
+function addManualWin(text, t) { state.wins.list.push({ id: uid(), source: 'me', t, text: text.trim() }); save(); }
+function removeWin(id) {
+  const w = state.wins.list.find(x => x.id === id);
+  if (!w) return;
+  state.wins.list = state.wins.list.filter(x => x.id !== id);
+  if (w.source === 'auto') state.wins.dismissed.push(w.key); // so the app does not add it back
+  save();
+}
+function replaceWins(list) { state.wins.list = list; save(false); }
 function rememberHype(keys) { state.hype.recent = [...keys, ...state.hype.recent].slice(0, 60); save(false); }
 
 /* ---------- series for charts ---------- */
@@ -593,6 +672,7 @@ function importJSON(text) {
   const data = JSON.parse(text);
   if (!data || !Array.isArray(data.lifts) || !Array.isArray(data.moods)) throw new Error('This file is not a VECTOR backup.');
   state = { ...blank(), ...data };
+  state.wins = { ...blank().wins, ...(data.wins || {}) };
   save();
 }
 function clearAll() { state = blank(); save(); }
@@ -629,7 +709,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, removeExercise, rememberHype, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, removeExercise, addManualWin, removeWin, replaceWins, rememberHype, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -879,74 +959,43 @@ function createChart(host, opts) {
 return { monotonePath, prepare, trend, createChart, formatWhen };
 })();
 
-const hype = (() => {
-// Encouragement engine. Finds real wins in the data, then writes them up from a large bank of
-// headlines, facts, and nudges, skipping combinations the person has seen recently.
-// Rules: never praise weight loss, weight gain, or waistline change. Praise effort, consistency,
-// strength, and how the person says they feel. Every message states a real number from their data.
+const wins = (() => {
+// Wins: the ones the app spots in the person's data, plus the ones they add themselves.
+//
+// Spotting is deterministic: every time the data changes, sync() works out the full list of wins the
+// history supports (personal bests, strength milestones, feelings trending up or holding high, busy
+// weeks, comebacks). New ones are stored with freshly chosen wording that skips phrases used recently;
+// existing ones keep their wording; ones whose entries were deleted disappear.
+//
+// Rules: never praise or criticize weight or waistline. Every spotted win states a real number.
 
 
 const DAY = 864e5;
-const pick = a => a[Math.floor(Math.random() * a.length)];
+const YEAR = 365 * DAY;
 const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
 
+/* ---------- phrase bank ---------- */
 const MOOD_WORDS = {
   sleep: {
     label: 'sleep',
-    high: ['Sleep is dialed in', 'Rested and ready', 'Your nights are lining up', 'A run of good nights', 'Sleeping like a pro'],
-    up: ['Sleep is on the rise', 'Your nights are getting better', 'Sleep has momentum', 'Fresh upswing in sleep', 'Better nights, lately'],
+    high: ['Sleep is dialed in', 'Rested and ready', 'Your nights lined up', 'A run of good nights', 'Sleeping like a pro'],
+    up: ['Sleep on the rise', 'Your nights got better', 'Sleep found momentum', 'Fresh upswing in sleep', 'Better nights'],
   },
   energy: {
     label: 'energy',
-    high: ['Fully charged', 'Energy is locked in', 'Running on a full tank', 'Energy to spare', 'Bright and buzzing'],
-    up: ['Energy is climbing', 'Your battery is filling up', 'Energy has momentum', 'More spark lately', 'Turning the voltage up'],
+    high: ['Fully charged', 'Energy locked in', 'Running on a full tank', 'Energy to spare', 'Bright and buzzing'],
+    up: ['Energy climbing', 'Your battery filled up', 'Energy found momentum', 'More spark', 'Turning the voltage up'],
   },
   nutrition: {
     label: 'nutrition',
-    high: ['Fueling well', 'Nutrition is dialed in', 'Your plate is on point', 'A streak of good food days', 'Eating like you mean it'],
-    up: ['Nutrition is on the rise', 'Fueling is trending up', 'Your food days are getting better', 'Nutrition has momentum', 'Better fuel, lately'],
+    high: ['Fueling well', 'Nutrition dialed in', 'Your plate was on point', 'A streak of good food days', 'Eating like you mean it'],
+    up: ['Nutrition on the rise', 'Fueling trended up', 'Your food days got better', 'Nutrition found momentum', 'Better fuel'],
   },
   overall: {
     label: 'overall',
-    high: ['Feeling good, consistently', 'Good days on repeat', 'Your overall mood is riding high', 'Smiles across the board', 'Big good-day energy'],
-    up: ['Your overall mood is climbing', 'Things are looking up', 'Upswing in how you feel', 'Momentum on the good-day front', 'Lighter days, lately'],
+    high: ['Feeling good, consistently', 'Good days on repeat', 'Your overall mood rode high', 'Smiles across the board', 'Big good-day energy'],
+    up: ['Your overall mood climbed', 'Things looked up', 'Upswing in how you feel', 'Momentum on the good-day front', 'Lighter days'],
   },
-};
-
-const BODY = {
-  high: [
-    s => `${s.good} of your last ${s.n} ${s.label} check-ins were happy faces.`,
-    s => `Your last ${s.n} ${s.label} check-ins average ${r1(s.recent)} out of 3.`,
-    s => (s.sad === 0 ? `${s.good} happy faces and zero rough ones in your last ${s.n} ${s.label} check-ins.` : `${s.good} happy faces in your last ${s.n} ${s.label} check-ins.`),
-  ],
-  up: [
-    s => `Your last ${s.n} ${s.label} check-ins average ${r1(s.recent)} out of 3, up from ${r1(s.prior)} across the ${s.n} before.`,
-    s => `Over your last ${s.n} check-ins, ${s.label} moved from ${r1(s.prior)} to ${r1(s.recent)} on the 3-point scale.`,
-    s => `${s.good} of your last ${s.n} ${s.label} check-ins were happy faces, compared with ${s.goodPrior} of the ${s.n} before.`,
-  ],
-  pr: [
-    s => (s.weighted ? `Your estimated max on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : `You hit ${s.val} total reps on ${s.ex}, ${s.gain} more than your previous best.`),
-    s => (s.weighted ? `${s.ex} topped out at an estimated ${s.val}, beating your old best by ${s.gain}.` : `${s.val} reps on ${s.ex} in one session, beating your old best by ${s.gain}.`),
-  ],
-  trend: [
-    s => (s.weighted ? `Your estimated max on ${s.ex} is up ${s.pct}% since your first logged session.` : `Your total reps on ${s.ex} are up ${s.pct}% since your first logged session.`),
-    s => `${s.sessions} sessions of ${s.ex} logged, and the line is ${s.pct}% higher than where it started.`,
-  ],
-  streak: [
-    s => `You've logged ${s.count} times in the last 7 days.`,
-    s => `${s.count} entries this week. Your trend lines get sharper with each one.`,
-  ],
-  comeback: [
-    s => `First entry in ${s.days} days. Your graphs pick up right where you left off.`,
-    s => `${s.days} days since your last log, and you came back. The line keeps going from here.`,
-  ],
-  nudge: [
-    () => 'A quick face tap takes five seconds, and every entry makes your lines clearer.',
-    () => 'Log a check-in, a lift, or a measurement whenever it suits you. Hourly, weekly, or anything in between works.',
-  ],
-  empty: [
-    () => 'Log a lift, a check-in, or a measurement and your graphs appear here. You can also load sample data from the Data tab to look around first.',
-  ],
 };
 
 const HEAD = {
@@ -954,121 +1003,218 @@ const HEAD = {
   trend: [s => `Climbing on ${s.ex}`, s => `Steady gains on ${s.ex}`, s => `Trending up: ${s.ex}`, s => `Building on ${s.ex}`, s => `Up and to the right on ${s.ex}`],
   streak: [() => 'Locked into the routine', () => 'Showing up', () => 'Consistency mode: on', () => 'In the habit'],
   comeback: [() => 'Welcome back', () => 'Back on the board', () => 'Good to see you'],
-  nudge: [() => 'Add today to the graph', () => 'Your next data point', () => 'Keep the lines growing'],
-  empty: [() => "Let's put your first line on the board"],
+};
+
+const BODY = {
+  high: [
+    s => `${s.good} of your last ${s.n} ${s.label} check-ins were happy faces.`,
+    s => `Your last ${s.n} ${s.label} check-ins averaged ${r1(s.recent)} out of 3.`,
+    s => (s.sad === 0 ? `${s.good} happy faces and zero rough ones in your last ${s.n} ${s.label} check-ins.` : `${s.good} happy faces in your last ${s.n} ${s.label} check-ins.`),
+  ],
+  up: [
+    s => `Your last ${s.n} ${s.label} check-ins averaged ${r1(s.recent)} out of 3, up from ${r1(s.prior)} across the ${s.n} before.`,
+    s => `Over ${s.n} check-ins, ${s.label} moved from ${r1(s.prior)} to ${r1(s.recent)} on the 3-point scale.`,
+    s => `${s.good} of your last ${s.n} ${s.label} check-ins were happy faces, compared with ${s.goodPrior} of the ${s.n} before.`,
+  ],
+  pr: [
+    s => (s.weighted ? `Your estimated max on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : `You hit ${s.val} total reps on ${s.ex}, ${s.gain} more than your previous best.`),
+    s => (s.weighted ? `${s.ex} topped out at an estimated ${s.val}, beating your old best by ${s.gain}.` : `${s.val} reps on ${s.ex} in one session, beating your old best by ${s.gain}.`),
+  ],
+  trend: [
+    s => (s.weighted ? `Your estimated max on ${s.ex} reached ${s.pct}% above your first logged session.` : `Your total reps on ${s.ex} reached ${s.pct}% above your first logged session.`),
+    s => `${s.sessions} sessions of ${s.ex} in, and the line sat ${s.pct}% higher than where it started.`,
+  ],
+  streak: [
+    s => `You logged ${s.count} times in one week.`,
+    s => `${s.count} entries in a single week. Your trend lines get sharper with each one.`,
+  ],
+  comeback: [
+    s => `First entry in ${s.days} days. Your graphs picked up right where you left off.`,
+    s => `${s.days} days since your last log, and you came back.`,
+  ],
 };
 
 const CLOSERS = [
   "Keep doing whatever you're doing.", 'Bank it and keep going.', 'Protect the habits behind this.',
   "Notice what's working and run it back.", 'Give yourself credit for this one.', 'Stack another one tomorrow.',
-  'Take a second to enjoy it.', 'Jot down what changed so you can repeat it.', 'Same time tomorrow?',
-  'Let this one fuel the next.', 'Ride the wave.', 'You earned this one.', 'Keep that energy rolling.',
-  'Tell someone. Wins are better shared.',
+  'Take a second to enjoy it.', 'Jot down what changed so you can repeat it.', 'Let this one fuel the next.',
+  'Ride the wave.', 'You earned this one.', 'Keep that energy rolling.', 'Tell someone. Wins are better shared.',
 ];
 
-/* ---------- signals ---------- */
-function moodSignals(now) {
+const KICKER = { pr: 'Personal best', trend: 'Strength', up: 'Trending up', high: 'Feeling it', streak: 'Consistency', comeback: 'Welcome back', me: 'Your win' };
+const AREA = { pr: 'strength', trend: 'strength', up: 'feel', high: 'feel', streak: 'habit', comeback: 'habit', me: 'me' };
+
+/* ---------- spotting ---------- */
+const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
+
+function strengthCandidates(st) {
+  const out = [];
+  for (const ex of st.exercises) {
+    const weighted = store.exerciseIsWeighted(ex.id);
+    const sessions = st.lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => a.t - b.t)
+      .map(l => { const s = store.sessionStats(l.sets); return { l, v: weighted ? s.e1rm : s.reps }; })
+      .filter(x => x.v > 0);
+    if (sessions.length < 2) continue;
+    const v0 = sessions[0].v;
+    let best = v0;
+    const hit = new Set();
+    sessions.forEach(({ l, v }, i) => {
+      if (i === 0) return;
+      if (v > best * 1.001) {
+        out.push({ key: `pr:${l.id}`, t: l.t, type: 'pr', exId: ex.id, data: { weighted, val: v, gain: v - best } });
+        best = v;
+      }
+      const pct = ((v - v0) / v0) * 100;
+      const crossed = MILESTONES.filter(m => pct >= m && !hit.has(m));
+      if (crossed.length) {
+        crossed.forEach(m => hit.add(m));
+        const m = crossed[crossed.length - 1];
+        out.push({ key: `trend:${ex.id}:${m}`, t: l.t + 1, type: 'trend', exId: ex.id, data: { weighted, pct: Math.round(pct), sessions: i + 1 } });
+      }
+    });
+  }
+  return out;
+}
+
+// Feelings: checked at every check-in, at most one win per feeling every 14 days.
+function moodCandidates() {
   const out = [];
   for (const kind of store.MOOD_KINDS) {
     const all = store.moodSeries(kind);
-    const recentAll = all.filter(p => now - p.t <= 21 * DAY);
-    if (recentAll.length < 3) continue;
-    const n = all.length >= 6 ? Math.min(5, Math.floor(all.length / 2)) : Math.min(5, all.length);
-    const last = all.slice(-n), before = all.slice(-2 * n, -n);
-    const avg = a => a.reduce((x, p) => x + p.v, 0) / a.length;
-    const base = {
-      kind, n, label: MOOD_WORDS[kind].label, recent: avg(last),
-      good: last.filter(p => p.v === 3).length, sad: last.filter(p => p.v === 1).length,
-    };
-    if (before.length === n) {
-      const prior = avg(before);
-      if (base.recent - prior >= 0.4) out.push({ type: 'up', ...base, prior, goodPrior: before.filter(p => p.v === 3).length, score: 70 + (base.recent - prior) * 20 });
+    let lastWin = -Infinity;
+    for (let i = 0; i < all.length; i++) {
+      const t = all[i].t;
+      if (t - lastWin < 14 * DAY) continue;
+      const win = all.slice(0, i + 1);
+      if (win.filter(p => t - p.t <= 21 * DAY).length < 3) continue;
+      const n = win.length >= 6 ? Math.min(5, Math.floor(win.length / 2)) : Math.min(5, win.length);
+      const last = win.slice(-n), before = win.slice(-2 * n, -n);
+      const avg = a => a.reduce((x, p) => x + p.v, 0) / a.length;
+      const data = { n, label: MOOD_WORDS[kind].label, recent: avg(last), good: last.filter(p => p.v === 3).length, sad: last.filter(p => p.v === 1).length };
+      let type = null;
+      if (before.length === n && data.recent - avg(before) >= 0.4) { type = 'up'; data.prior = avg(before); data.goodPrior = before.filter(p => p.v === 3).length; }
+      else if (data.recent >= 2.6) type = 'high';
+      if (!type) continue;
+      out.push({ key: `${type}:${kind}:${t}`, t, type, kind, data });
+      lastWin = t;
     }
-    if (base.recent >= 2.6) out.push({ type: 'high', ...base, score: 60 + base.recent * 5 });
   }
   return out;
 }
 
-function strengthSignals(now) {
+function habitCandidates(st) {
   const out = [];
-  const W = store.wUnit();
-  for (const ex of store.get().exercises) {
-    const s = store.liftSeries(ex.id, 'e1rm');
-    if (s.length < 2) continue;
-    const weighted = s[s.length - 1].stats.weighted;
-    const last = s[s.length - 1], prevBest = Math.max(...s.slice(0, -1).map(p => p.v));
-    const fmt = v => (weighted ? `${Math.round(v)} ${W}` : `${Math.round(v)}`);
-    if (now - last.t <= 14 * DAY && last.v > prevBest + 0.01) {
-      out.push({ type: 'pr', ex: ex.name, weighted, val: fmt(last.v), gain: weighted ? fmt(last.v - prevBest) : `${Math.round(last.v - prevBest)}`, score: 90 });
-    }
-    if (s.length >= 3 && s[0].v > 0) {
-      const pct = Math.round(((last.v - s[0].v) / s[0].v) * 100);
-      if (pct >= 5) out.push({ type: 'trend', ex: ex.name, weighted, pct, sessions: s.length, score: 50 + Math.min(pct, 40) });
-    }
-  }
-  return out;
-}
-
-function habitSignals(now) {
-  const st = store.get();
   const times = [...new Set([...st.lifts, ...st.measures, ...st.moods].map(x => x.t))].sort((a, b) => a - b);
-  if (!times.length) return [{ type: 'empty', score: 1 }];
-  const out = [];
-  const count = times.filter(t => now - t <= 7 * DAY && t <= now).length;
-  if (count >= 4) out.push({ type: 'streak', count, score: 55 + count });
-  if (times.length >= 2) {
-    const last = times[times.length - 1], prev = times[times.length - 2];
-    const days = Math.round((last - prev) / DAY);
-    if (now - last <= 2 * DAY && days >= 10) out.push({ type: 'comeback', days, score: 85 });
+  const weeks = new Map();
+  for (const t of times) {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
+    const k = d.getTime();
+    const w = weeks.get(k) || { count: 0, last: 0 };
+    w.count++; w.last = t;
+    weeks.set(k, w);
+  }
+  for (const [k, w] of weeks) if (w.count >= 4) out.push({ key: `streak:${k}`, t: w.last, type: 'streak', data: { count: w.count } });
+  for (let i = 1; i < times.length; i++) {
+    const days = Math.round((times[i] - times[i - 1]) / DAY);
+    if (days >= 10) out.push({ key: `back:${times[i]}`, t: times[i], type: 'comeback', data: { days } });
   }
   return out;
 }
 
-/* ---------- writing ---------- */
-function write(sig, recent) {
-  const heads = sig.type === 'high' || sig.type === 'up' ? MOOD_WORDS[sig.kind][sig.type].map(h => () => h) : HEAD[sig.type];
-  const bodies = BODY[sig.type];
-  const closers = ['empty', 'nudge'].includes(sig.type) ? [null] : CLOSERS;
-  const combos = [];
-  heads.forEach((_, h) => bodies.forEach((_, b) => closers.forEach((_, c) => combos.push([h, b, c]))));
-  const tag = `${sig.type}:${sig.kind || sig.ex || ''}`;
-  // Remember enough to rotate through every headline for this win, and the last 8 closers overall.
+function candidates() {
+  const st = store.get(), now = Date.now();
+  return [...strengthCandidates(st), ...moodCandidates(), ...habitCandidates(st)]
+    .filter(c => c.t >= now - YEAR && c.t <= now + DAY)
+    .sort((a, b) => a.t - b.t);
+}
+
+/* ---------- wording ---------- */
+const parts = w => {
+  const heads = w.type === 'high' || w.type === 'up' ? MOOD_WORDS[w.kind][w.type].map(x => () => x) : HEAD[w.type];
+  return { heads, bodies: BODY[w.type] };
+};
+
+function choosePick(c, recent) {
+  const { heads, bodies } = parts(c);
+  const tag = `${c.type}:${c.kind || c.exId || ''}`;
   const usedHeads = new Set(recent.filter(k => k.startsWith(tag + '|')).slice(0, heads.length - 1).map(k => k.split('|')[1]));
   const usedClosers = new Set(recent.slice(0, 8).map(k => k.split('|')[3]));
-  let pool = combos.filter(([h, , c]) => !usedHeads.has(String(h)) && !usedClosers.has(String(c)));
-  if (!pool.length) pool = combos.filter(([, , c]) => !usedClosers.has(String(c)));
+  const combos = [];
+  heads.forEach((_, hI) => bodies.forEach((_, bI) => CLOSERS.forEach((_, cI) => combos.push([hI, bI, cI]))));
+  let pool = combos.filter(([hI, , cI]) => !usedHeads.has(String(hI)) && !usedClosers.has(String(cI)));
+  if (!pool.length) pool = combos.filter(([, , cI]) => !usedClosers.has(String(cI)));
   if (!pool.length) pool = combos;
-  const [h, b, c] = pick(pool);
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  recent.unshift(`${tag}|${p.join('|')}`);
+  return p;
+}
+
+function sync() {
+  const st = store.get();
+  const cands = candidates();
+  const byKey = new Map(cands.map(c => [c.key, c]));
+  const dismissed = new Set(st.wins.dismissed);
+  let changed = false;
+  const list = [];
+  for (const w of st.wins.list) {
+    if (w.source === 'me') { list.push(w); continue; }
+    const c = byKey.get(w.key);
+    if (!c) { changed = true; continue; } // its entries were deleted
+    if (c.t !== w.t || JSON.stringify(c.data) !== JSON.stringify(w.data)) { changed = true; w.t = c.t; w.data = c.data; }
+    list.push(w);
+  }
+  const have = new Set(list.map(w => w.key));
+  const recent = [...st.hype.recent];
+  const fresh = [];
+  for (const c of cands) {
+    if (have.has(c.key) || dismissed.has(c.key)) continue;
+    list.push({ id: store.uid(), source: 'auto', ...c, pick: choosePick(c, recent) });
+    fresh.push(recent[0]);
+    changed = true;
+  }
+  if (changed) store.replaceWins(list);
+  if (fresh.length) store.rememberHype(fresh.slice(-20).reverse());
+}
+
+/* ---------- reading ---------- */
+function view(w) {
+  if (w.source === 'me') return { id: w.id, source: 'me', t: w.t, kicker: KICKER.me, headline: w.text, body: '' };
+  const st = store.get();
+  const ex = st.exercises.find(e => e.id === w.exId);
+  const W = store.wUnit();
+  const fw = kg => { const v = store.toDisplayW(kg); return `${v < 10 ? (Math.round(v * 10) / 10) : Math.round(v)} ${W}`; };
+  const d = w.data;
+  const s = { ...d, ex: ex ? ex.name : 'an exercise' };
+  if (w.type === 'pr') { s.val = d.weighted ? fw(d.val) : `${Math.round(d.val)}`; s.gain = d.weighted ? fw(d.gain) : `${Math.round(d.gain)}`; }
+  const { heads, bodies } = parts(w);
+  const [hI, bI, cI] = w.pick;
   return {
-    key: `${tag}|${h}|${b}|${c}`,
-    type: sig.type,
-    kind: sig.kind,
-    headline: heads[h](sig),
-    body: [bodies[b](sig), closers[c]].filter(Boolean).join(' '),
+    id: w.id, source: 'auto', t: w.t, type: w.type, kicker: KICKER[w.type],
+    headline: heads[hI % heads.length](s),
+    body: `${bodies[bI % bodies.length](s)} ${CLOSERS[cI % CLOSERS.length]}`,
   };
 }
 
-function generate(max = 3) {
-  const now = Date.now();
-  let sigs = [...strengthSignals(now), ...moodSignals(now), ...habitSignals(now)];
-  // Keep one message per metric or exercise, highest score first, with a little shuffle for variety.
-  sigs = sigs.map(s => ({ ...s, rank: s.score + Math.random() * 12 })).sort((a, b) => b.rank - a.rank);
-  // First pass: the best win from each area (strength, feelings, habits). Second pass: fill by score.
-  const area = s => (['pr', 'trend'].includes(s.type) ? 'strength' : ['up', 'high'].includes(s.type) ? 'feel' : 'habit');
-  const seen = new Set(), areas = new Set(), chosen = [];
-  const take = s => { seen.add(s.kind || s.ex || s.type); areas.add(area(s)); chosen.push(s); };
-  for (const s of sigs) if (chosen.length < max && !areas.has(area(s)) && !seen.has(s.kind || s.ex || s.type)) take(s);
-  for (const s of sigs) if (chosen.length < max && !chosen.includes(s) && !seen.has(s.kind || s.ex || s.type)) take(s);
-  if (!chosen.length) chosen.push({ type: 'nudge', score: 0 });
-  // Each message sees the keys already picked in this batch, so no two cards share a headline or closer.
-  const recent = [...store.get().hype.recent];
-  const msgs = [];
-  for (const s of chosen) { const m = write(s, recent); recent.unshift(m.key); msgs.push(m); }
-  store.rememberHype(msgs.map(m => m.key));
-  return msgs;
+function lastYear() {
+  const cutoff = Date.now() - YEAR;
+  return store.get().wins.list.filter(w => w.t >= cutoff).sort((a, b) => b.t - a.t);
 }
 
-return { generate };
+// Home page: the most recent wins, with a mix of areas when there is a choice.
+function featured(max = 3) {
+  const recent = lastYear().slice(0, 12);
+  const chosen = [], areas = new Set();
+  for (const w of recent) {
+    const a = AREA[w.source === 'me' ? 'me' : w.type];
+    if (chosen.length < max && !areas.has(a)) { chosen.push(w); areas.add(a); }
+  }
+  for (const w of recent) if (chosen.length < max && !chosen.includes(w)) chosen.push(w);
+  return chosen.sort((a, b) => b.t - a.t);
+}
+
+return { sync, view, lastYear, featured, KICKER };
 })();
 
 const app = (() => {
@@ -1098,12 +1244,14 @@ const RANGES = [
   { k: '1Y', days: 365, name: '1 year', phrase: 'over 1 year' },
   { k: 'All', days: null, name: 'all time', phrase: 'all time' },
 ];
-const VIEWS = { trends: 'Your trends', log: 'Log it', data: 'Your data' };
+const VIEWS = { trends: 'Your trends', log: 'Log it', wins: 'Your wins', data: 'Your data' };
 let range = RANGES[5];
 const liftMetric = {};
 let charts = [];
 let current = null;
 let trendsDirty = true;
+let selectedEx = null;
+let winFilter = 'all';
 
 /* ---------- formatting ---------- */
 const num = v => {
@@ -1143,10 +1291,11 @@ function route(focus = true) {
     });
     document.title = `${VIEWS[view]} · VECTOR`;
     if (view === 'trends' && trendsDirty) renderTrends();
-    if (view === 'log') resetWhen();
+    if (view === 'log' || view === 'wins') resetWhen();
+    if (view === 'wins') renderWinsPage();
     if (focus && !target) $(`#h-${view}`).focus();
   }
-  if (target) { target.scrollIntoView({ block: 'start' }); target.focus({ preventScroll: true }); }
+  if (target) { scrollBelowBar(target); target.focus({ preventScroll: true }); }
 }
 window.addEventListener('hashchange', () => route(true));
 
@@ -1232,11 +1381,11 @@ function emptyCard(title, msg, linkText, href) {
     h('a', { class: 'btn btn-small', href }, linkText));
 }
 
-function chartCard({ title, color, full, unitLabel, kind, format, tick, detail, toggle, tableCols }) {
+function chartCard({ id, title, color, full, unitLabel, kind, format, tick, detail, toggle, tableCols, extra }) {
   const series = inRange(full);
-  const card = h('article', { class: 'card chart-card' });
+  const card = h('article', { class: 'card chart-card', id });
   const head = h('header');
-  const titleBox = h('div', {}, h('h3', {}, h('span', { class: 'swatch', style: `--c:${color}`, 'aria-hidden': 'true' }), title));
+  const titleBox = h('div', {}, h('h3', { tabindex: '-1' }, h('span', { class: 'swatch', style: `--c:${color}`, 'aria-hidden': 'true' }), title));
   head.append(titleBox);
   if (toggle) head.append(toggle);
   card.append(head);
@@ -1263,6 +1412,7 @@ function chartCard({ title, color, full, unitLabel, kind, format, tick, detail, 
     summary = `${series.length} entries. Latest ${num(last.v)} ${unitLabel}.` + (series.length > 1 ? ` ${d.dir === 'flat' ? 'No change' : `${d.dir === 'up' ? 'Up' : 'Down'} ${num(Math.abs(d.change))} ${unitLabel}`} ${range.phrase}.` : '');
   }
   titleBox.append(stat);
+  if (extra) titleBox.append(extra);
   const host = h('div');
   card.append(host);
   if (series.length === 1) card.append(h('p', { class: 'chart-note', text: 'Log one more entry to draw a trend line.' }));
@@ -1275,84 +1425,134 @@ function chartCard({ title, color, full, unitLabel, kind, format, tick, detail, 
   return card;
 }
 
-function strengthCards() {
+function exercisesByRecent() {
   const st = store.get();
+  const lastT = id => Math.max(0, ...st.lifts.filter(l => l.exerciseId === id).map(l => l.t));
+  return st.exercises.filter(e => st.lifts.some(l => l.exerciseId === e.id)).sort((a, b) => lastT(b.id) - lastT(a.id));
+}
+
+// The Strength section shows one exercise at a time: the one picked under At a glance,
+// or the most recently logged one. This keeps the page short however many exercises there are.
+function strengthCard() {
+  const exs = exercisesByRecent();
+  if (!exs.length) return null;
+  if (!exs.some(e => e.id === selectedEx)) selectedEx = exs[0].id;
+  const ex = exs.find(e => e.id === selectedEx);
   const W = store.wUnit();
-  const out = [];
-  const exs = st.exercises.slice().sort((a, b) => {
-    const la = Math.max(0, ...st.lifts.filter(l => l.exerciseId === a.id).map(l => l.t));
-    const lb = Math.max(0, ...st.lifts.filter(l => l.exerciseId === b.id).map(l => l.t));
-    return lb - la;
-  });
-  for (const ex of exs) {
-    const weighted = store.exerciseIsWeighted(ex.id);
-    const metric = weighted ? (liftMetric[ex.id] || 'e1rm') : 'reps';
-    const full = store.liftSeries(ex.id, metric);
-    if (!full.length) continue;
-    const unitLabel = weighted ? W : 'reps';
-    let toggle = null;
-    if (weighted) {
-      toggle = h('div', { class: 'seg', role: 'group', 'aria-label': `${ex.name} chart measure` },
-        [['e1rm', 'Est. max'], ['volume', 'Volume']].map(([k, label]) => h('button', {
-          type: 'button', 'aria-pressed': String(metric === k),
-          onclick: () => { liftMetric[ex.id] = k; renderTrends(); requestAnimationFrame(() => document.querySelector(`[data-ex="${ex.id}"] .seg [aria-pressed="true"]`)?.focus()); },
-        }, label)));
-    }
-    const setsText = p => p.entry.sets.map(s => (s.weight > 0 ? `${s.reps} × ${num(store.toDisplayW(s.weight))}` : `${s.reps} reps`)).join(', ');
-    const card = chartCard({
-      title: ex.name, color: COLORS.strength, full, unitLabel, kind: 'strength',
-      format: v => `${num(v)} ${unitLabel}${weighted ? (metric === 'e1rm' ? ' est. max' : ' volume') : ' total'}`,
-      tick: v => num(v),
-      detail: p => `${p.entry.sets.length} ${p.entry.sets.length === 1 ? 'set' : 'sets'}: ${setsText(p)}${weighted ? ` ${W}` : ''}`,
-      toggle,
-      tableCols: [
-        { label: 'When', get: p => formatWhen(p.t) },
-        { label: 'Sets', get: p => setsText(p) },
-        { label: weighted ? (metric === 'e1rm' ? `Est. max (${W})` : `Volume (${W})`) : 'Total reps', num: true, get: p => num(p.v) },
-      ],
-    });
-    card.dataset.ex = ex.id;
-    out.push(card);
+  const weighted = store.exerciseIsWeighted(ex.id);
+  const metric = weighted ? (liftMetric[ex.id] || 'e1rm') : 'reps';
+  const full = store.liftSeries(ex.id, metric);
+  const unitLabel = weighted ? `${W} ${metric === 'e1rm' ? 'est. max' : 'volume'}` : 'total reps';
+  let toggle = null;
+  if (weighted) {
+    toggle = h('div', { class: 'seg', role: 'group', 'aria-label': `${ex.name} chart measure` },
+      [['e1rm', 'Est. max'], ['volume', 'Volume']].map(([k, label]) => h('button', {
+        type: 'button', 'aria-pressed': String(metric === k),
+        onclick: () => { liftMetric[ex.id] = k; renderTrends(); requestAnimationFrame(() => document.querySelector('#strength-charts .seg [aria-pressed="true"]')?.focus()); },
+      }, label)));
   }
-  return out;
+  const lastLift = full.length ? full[full.length - 1].entry : null;
+  const explain = h('div', { class: 'ex-explain' },
+    lastLift ? h('p', { class: 'muted small', text: `Last session: ${setsSummary(lastLift.sets, W)}.` }) : null,
+    weighted ? h('p', { class: 'muted small', text: metric === 'e1rm'
+      ? 'Est. max is the most you could likely lift once, worked out from your best set.'
+      : 'Volume is reps \u00D7 weight, added up across every set.' }) : null);
+  const setsText = p => setsSummary(p.entry.sets, W);
+  return chartCard({
+    id: 'card-strength', title: ex.name, color: COLORS.strength, full, unitLabel, kind: 'strength',
+    format: v => `${num(v)} ${unitLabel}`,
+    tick: v => num(v),
+    detail: p => setsText(p),
+    toggle, extra: explain,
+    tableCols: [
+      { label: 'When', get: p => formatWhen(p.t) },
+      { label: 'Sets', get: p => setsText(p) },
+      { label: weighted ? (metric === 'e1rm' ? `Est. max (${W})` : `Volume (${W})`) : 'Total reps', num: true, get: p => num(p.v) },
+    ],
+  });
+}
+
+function winCard(w, level, withActions) {
+  const v = wins.view(w);
+  const li = h('li', { class: `hype${v.source === 'me' ? ' mine' : ''}` },
+    h('p', { class: 'kicker', text: v.kicker }),
+    h(level, { text: v.headline }),
+    v.body ? h('p', { text: v.body }) : null,
+    h('p', { class: 'when', text: formatWhen(v.t, false) }));
+  if (withActions) {
+    li.append(h('div', { class: 'win-actions' }, h('button', {
+      type: 'button', class: 'btn btn-small btn-danger',
+      onclick: () => {
+        const msg = v.source === 'me' ? `Delete this win? "${v.headline}"` : `Remove this win? "${v.headline}" It won't be added back.`;
+        if (confirm(msg)) { store.removeWin(v.id); toast('Win removed.'); }
+      },
+    }, v.source === 'me' ? 'Delete' : 'Remove', h('span', { class: 'sr-only', text: `: ${v.headline}` }))));
+  }
+  return li;
 }
 
 function renderHype() {
   const list = $('#hype');
   list.innerHTML = '';
-  for (const m of hype.generate(3)) {
-    const kicker = { pr: 'Personal best', trend: 'Strength', up: 'Trending up', high: 'Feeling it', streak: 'Consistency', comeback: 'Welcome back', nudge: 'Next up', empty: 'Start here' }[m.type];
-    list.append(h('li', { class: 'hype' }, h('p', { class: 'kicker', text: kicker }), h('h3', { text: m.headline }), h('p', { text: m.body })));
+  const top = wins.featured(3);
+  if (!top.length) {
+    list.append(h('li', { class: 'hype' },
+      h('p', { class: 'kicker', text: 'Start here' }),
+      h('h3', { text: 'Your wins show up here' }),
+      h('p', { text: 'Add one of your own with the button below. As you log, VECTOR spots personal bests, good streaks, and feelings trending up, and adds them for you.' })));
+    return;
   }
+  top.forEach(w => list.append(winCard(w, 'h3', false)));
+}
+
+// Scroll so the element sits just below the sticky top bar, whatever height the bar wraps to.
+function scrollBelowBar(el) {
+  const top = el.getBoundingClientRect().top + window.scrollY - document.querySelector('.topbar').offsetHeight - 16;
+  window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function openCard(id) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  scrollBelowBar(card);
+  card.querySelector('h3').focus({ preventScroll: true });
 }
 
 function renderTicker() {
   const t = $('#ticker');
   t.innerHTML = '';
-  const st = store.get();
-  const add = (name, val, dir, delta, cls) => t.append(h('li', {},
-    h('span', { class: 'tk-name', text: name }), h('span', { text: val }),
-    delta ? h('span', { class: cls }, h('span', { 'aria-hidden': 'true', text: dir === 'up' ? '▲ ' : dir === 'down' ? '▼ ' : '' }), delta) : null));
-  for (const ex of st.exercises) {
+  const arrow = dir => (dir === 'up' ? '\u25B2 ' : dir === 'down' ? '\u25BC ' : '');
+  const add = ({ name, val, dir, delta, cls, sr, pressed, onclick }) => t.append(h('li', {}, h('button', {
+    type: 'button', class: 'tk', 'aria-pressed': pressed == null ? null : String(pressed), onclick,
+  },
+  h('span', { class: 'tk-name', text: name }),
+  val ? h('span', { text: val }) : null,
+  delta || dir ? h('span', { class: cls }, h('span', { 'aria-hidden': 'true', text: arrow(dir) }), sr ? h('span', { class: 'sr-only', text: sr }) : null, delta || '') : null,
+  h('span', { class: 'sr-only', text: pressed == null ? ', show graph' : ', show graph below' }))));
+
+  for (const ex of exercisesByRecent()) {
     const s = inRange(store.liftSeries(ex.id, 'e1rm'));
-    if (!s.length) continue;
-    const a = s[0].v, b = s[s.length - 1].v, pct = a ? ((b - a) / a) * 100 : 0;
-    const dir = pct > 0.05 ? 'up' : pct < -0.05 ? 'down' : 'flat';
-    add(ex.name, `${num(b)} ${s[s.length - 1].stats.weighted ? store.wUnit() : 'reps'}`, dir, s.length > 1 ? `${signed(pct)}%` : '', dir);
+    let dir = null, sr = '';
+    if (s.length > 1) {
+      const a = s[0].v, b = s[s.length - 1].v;
+      dir = b > a * 1.0005 ? 'up' : b < a * 0.9995 ? 'down' : 'flat';
+      sr = { up: ' trending up', down: ' trending down', flat: ' holding steady' }[dir];
+    }
+    add({ name: ex.name, dir, cls: dir === 'flat' ? 'neutral' : dir, sr, delta: dir === 'flat' ? '\u25CF' : '', pressed: ex.id === selectedEx,
+      onclick: () => { selectedEx = ex.id; renderTrends(); openCard('card-strength'); } });
   }
   for (const [kind, label, unit] of [['weight', 'Weight', store.wUnit()], ['waist', 'Waist', store.lUnit()]]) {
     const s = inRange(store.measureSeries(kind));
     if (!s.length) continue;
     const a = s[0].v, b = s[s.length - 1].v, dir = b > a ? 'up' : b < a ? 'down' : 'flat';
-    add(label, `${num(b)} ${unit}`, dir, s.length > 1 ? `${signed(b - a)} ${unit}` : '', 'neutral');
+    add({ name: label, val: `${num(b)} ${unit}`, dir: s.length > 1 ? dir : null, delta: s.length > 1 ? `${signed(b - a)} ${unit}` : '', cls: 'neutral', onclick: () => openCard(`card-${kind}`) });
   }
   for (const kind of store.MOOD_KINDS) {
     const s = inRange(store.moodSeries(kind));
     if (!s.length) continue;
     const tr = moodTrend(s), p = MOOD_PILL[tr.dir];
-    add(store.MOOD_LABEL[kind], store.FACE_LABEL[s[s.length - 1].v], tr.dir, tr.dir === 'none' ? '' : p.text, p.cls);
+    add({ name: store.MOOD_LABEL[kind], val: store.FACE_LABEL[s[s.length - 1].v], dir: tr.dir === 'none' ? null : tr.dir, delta: tr.dir === 'none' ? '' : p.text, cls: p.cls, onclick: () => openCard(`card-${kind}`) });
   }
-  if (!t.children.length) t.append(h('li', {}, h('span', { class: 'tk-name', text: 'Nothing logged yet' })));
+  if (!t.children.length) t.append(h('li', {}, h('span', { class: 'tk-empty tk-name', text: 'Nothing logged yet' })));
 }
 
 function renderTrends() {
@@ -1367,9 +1567,12 @@ function renderTrends() {
 
   const sBox = $('#strength-charts');
   sBox.innerHTML = '';
-  const sCards = strengthCards();
-  if (sCards.length) sBox.append(...sCards);
-  else sBox.append(emptyCard('No exercises yet', 'Log any exercise and it gets its own graph here. There is no preset list; you name them.', 'Log a workout', '#f-lift-h'));
+  const sCard = strengthCard();
+  if (sCard) {
+    const count = exercisesByRecent().length;
+    if (count > 1) sBox.append(h('p', { class: 'muted', style: 'margin:-.5rem 0 1rem' }, `Showing 1 of your ${count} exercises. Tap another one under At a glance to switch.`));
+    sBox.append(sCard);
+  } else sBox.append(emptyCard('No exercises yet', 'Log any exercise and it gets its own graph here. There is no preset list; you name them.', 'Log an exercise', '#f-lift-h'));
 
   const bBox = $('#body-charts');
   bBox.innerHTML = '';
@@ -1381,7 +1584,7 @@ function renderTrends() {
     const full = store.measureSeries(d.kind);
     if (!full.length) { bBox.append(emptyCard(d.title, `No ${d.title.toLowerCase()} entries yet.`, `Log ${d.title.toLowerCase()}`, '#f-body-h')); continue; }
     bBox.append(chartCard({
-      title: d.title, color: d.color, full, unitLabel: d.unit, kind: 'body',
+      id: `card-${d.kind}`, title: d.title, color: d.color, full, unitLabel: d.unit, kind: 'body',
       format: v => `${num(v)} ${d.unit}`, tick: v => num(v),
       tableCols: [{ label: 'When', get: p => formatWhen(p.t) }, { label: `${d.title} (${d.unit})`, num: true, get: p => num(p.v) }],
     }));
@@ -1394,7 +1597,7 @@ function renderTrends() {
     const title = store.MOOD_LABEL[kind];
     if (!full.length) { fBox.append(emptyCard(title, `No ${title.toLowerCase()} check-ins yet. Tap a face on the Log tab.`, 'Check in', '#f-check-h')); continue; }
     fBox.append(chartCard({
-      title, color: COLORS[kind], full, kind: 'mood',
+      id: `card-${kind}`, title, color: COLORS[kind], full, kind: 'mood',
       format: (v, p) => (p.n > 1 ? `Average ${v.toFixed(1)} of 3` : store.FACE_LABEL[Math.round(v)]),
       tableCols: [{ label: 'When', get: p => formatWhen(p.t) }, { label: 'Face', get: p => store.FACE_LABEL[p.v] }],
     }));
@@ -1403,16 +1606,73 @@ function renderTrends() {
   void st;
 }
 
-$('#hype-more').addEventListener('click', () => { renderHype(); toast('Fresh words, same real numbers.'); });
+/* ---------- wins: quick add on Trends, full page ---------- */
+function toggleQuickWin(open) {
+  $('#quick-win').hidden = !open;
+  $('#qw-toggle').setAttribute('aria-expanded', String(open));
+  $('#qw-err').textContent = '';
+  if (open) $('#qw-text').focus(); else { $('#quick-win').reset(); $('#qw-toggle').focus(); }
+}
+$('#qw-toggle').addEventListener('click', () => toggleQuickWin($('#quick-win').hidden));
+$('#qw-cancel').addEventListener('click', () => toggleQuickWin(false));
+$('#quick-win').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#qw-text').value.trim();
+  if (!text) { $('#qw-err').textContent = 'Write your win first.'; $('#qw-text').focus(); return; }
+  store.addManualWin(text, Date.now());
+  toggleQuickWin(false);
+  toast('Win saved. Find it any time on the Wins tab.');
+});
+
+function renderWinsPage() {
+  const seg = $('#win-filter');
+  seg.innerHTML = '';
+  for (const [k, label] of [['all', 'All'], ['me', 'Yours'], ['auto', 'Spotted for you']]) {
+    seg.append(h('button', { type: 'button', 'aria-pressed': String(winFilter === k), onclick: () => { winFilter = k; renderWinsPage(); $('#win-filter [aria-pressed="true"]').focus(); } }, label));
+  }
+  const box = $('#win-list');
+  box.innerHTML = '';
+  const list = wins.lastYear().filter(w => winFilter === 'all' || w.source === winFilter);
+  if (!list.length) {
+    box.append(h('p', { class: 'muted', text: winFilter === 'me' ? 'No wins of your own yet. Add one above.' : 'No wins here yet. Keep logging and they will appear, or add your own above.' }));
+    return;
+  }
+  const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+  let month = '', ul;
+  for (const w of list) {
+    const m = monthFmt.format(new Date(w.t));
+    if (m !== month) {
+      month = m;
+      box.append(h('h3', { class: 'win-month', text: m }));
+      ul = h('ul', { class: 'hype-list' });
+      box.append(ul);
+    }
+    ul.append(winCard(w, 'h4', true));
+  }
+}
+
+$('#f-win').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#win-text').value.trim();
+  $('#win-err').textContent = '';
+  if (!text) { $('#win-err').textContent = 'Write your win first.'; $('#win-text').focus(); return; }
+  const t = new Date($('#win-when').value).getTime() || Date.now();
+  store.addManualWin(text, t);
+  e.target.reset();
+  resetWhen();
+  toast('Win saved.');
+});
 
 /* ---------- log view: workout ---------- */
 let sets = [{ reps: '', weight: '' }];
+let shownUnit = null;
 const faceSVG = v => {
   const mouth = { 3: 'M13 23.5Q20 30 27 23.5', 2: 'M13.5 25.5H26.5', 1: 'M13 28Q20 21.5 27 28' }[v];
   return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="14" cy="16" r="2.4" fill="currentColor"/><circle cx="26" cy="16" r="2.4" fill="currentColor"/><path d="${mouth}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`;
 };
 
 function renderSets() {
+  shownUnit = store.wUnit();
   const box = $('#sets');
   box.innerHTML = '';
   const W = store.wUnit();
@@ -1445,13 +1705,26 @@ const parsedSets = () => sets.map(s => ({ reps: Math.round(+s.reps || 0), weight
 function liveStats() {
   const ps = parsedSets();
   const box = $('#live-stats');
-  if (!ps.length) { box.textContent = 'Enter reps to see this workout’s numbers.'; return; }
+  if (!ps.length) { box.textContent = 'Enter reps to see this exercise’s numbers.'; return; }
   const s = store.sessionStats(ps), W = store.wUnit();
   box.innerHTML = '';
   const item = (label, val) => h('span', {}, `${label} `, h('b', { text: val }));
   if (s.weighted) box.append(item('Est. max', `${num(store.toDisplayW(s.e1rm))} ${W}`), item('Volume', `${num(store.toDisplayW(s.volume))} ${W}`));
   box.append(item('Sets', String(s.sets)), item('Reps', String(s.reps)));
 }
+
+let confirmedEx = '';
+// "3 sets of 6 reps at 25 lb", "3 sets: 5, 5, 4 reps at 231 lb", or each set listed when weights differ.
+const setsSummary = (sets, W) => {
+  const n = sets.length, w0 = sets[0].weight;
+  const at = w0 > 0 ? ` at ${num(store.toDisplayW(w0))} ${W}` : '';
+  const setWord = n === 1 ? '1 set' : `${n} sets`;
+  if (sets.every(x => x.weight === w0)) {
+    if (sets.every(x => x.reps === sets[0].reps)) return `${setWord} of ${sets[0].reps} reps${at}`;
+    return `${setWord}: ${sets.map(x => x.reps).join(', ')} reps${at}`;
+  }
+  return `${setWord}: ${sets.map(x => (x.weight > 0 ? `${x.reps} reps at ${num(store.toDisplayW(x.weight))}` : `${x.reps} reps`)).join(', ')} ${W}`;
+};
 
 function renderExercisePicker() {
   const st = store.get();
@@ -1463,45 +1736,70 @@ function renderExercisePicker() {
   const cur = $('#ex-name').value.trim().toLowerCase();
   st.exercises.forEach(e => chips.append(h('button', {
     type: 'button', class: 'chip', 'aria-pressed': String(e.name.toLowerCase() === cur),
-    onclick: () => { $('#ex-name').value = e.name; onExerciseChosen(); },
+    onclick: () => { $('#ex-name').value = e.name; goNext(); },
   }, e.name)));
 }
-function onExerciseChosen() {
-  const name = $('#ex-name').value.trim().toLowerCase();
-  const ex = store.get().exercises.find(e => e.name.toLowerCase() === name);
-  renderExercisePicker();
+
+// Step 1 is the exercise name. "Next" (or Enter, or tapping a chip) opens step 2: sets, when, save.
+function goNext() {
+  const name = $('#ex-name').value.trim();
   $('#ex-err').textContent = '';
   $('#ex-name').removeAttribute('aria-invalid');
-  if (!ex) { $('#ex-last').textContent = name ? 'New exercise. It gets its own graph when you save.' : ''; return; }
-  const last = store.get().lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => b.t - a.t)[0];
-  if (!last) { $('#ex-last').textContent = ''; return; }
-  const W = store.wUnit();
-  $('#ex-last').textContent = `Last time (${formatWhen(last.t, false)}): ${last.sets.map(s => (s.weight > 0 ? `${s.reps} × ${num(store.toDisplayW(s.weight))} ${W}` : `${s.reps} reps`)).join(', ')}. Your sets below start from there.`;
-  sets = last.sets.map(s => ({ reps: String(s.reps), weight: s.weight > 0 ? String(num(store.toDisplayW(s.weight))) : '' }));
-  renderSets();
+  if (!name) { $('#ex-err').textContent = 'Name the exercise first.'; $('#ex-name').setAttribute('aria-invalid', 'true'); $('#ex-name').focus(); return; }
+  const ex = store.get().exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+  const changed = name.toLowerCase() !== confirmedEx.toLowerCase();
+  const untouched = sets.every(x => !x.reps && !x.weight);
+  if (changed || untouched) {
+    const last = ex && store.get().lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => b.t - a.t)[0];
+    if (last) {
+      $('#ex-last').textContent = `Last time (${formatWhen(last.t, false)}): ${setsSummary(last.sets, store.wUnit())}. Your sets start from there; change anything that's different today.`;
+      sets = last.sets.map(x => ({ reps: String(x.reps), weight: x.weight > 0 ? String(num(store.toDisplayW(x.weight))) : '' }));
+    } else {
+      $('#ex-last').textContent = ex ? '' : 'New exercise. It gets its own graph when you save.';
+      if (changed) sets = [{ reps: '', weight: '' }];
+    }
+    renderSets();
+  }
+  confirmedEx = name;
+  $('#sets-ex').textContent = ex ? ex.name : name;
+  $('#lift-step2').hidden = false;
+  $('#ex-next-row').hidden = true;
+  renderExercisePicker();
+  $('#sets input[data-f="reps"]').focus();
 }
-$('#ex-name').addEventListener('change', onExerciseChosen);
+$('#ex-next').addEventListener('click', goNext);
+$('#ex-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } });
+$('#ex-name').addEventListener('input', () => {
+  const v = $('#ex-name').value.trim().toLowerCase();
+  if (!$('#lift-step2').hidden) $('#ex-next-row').hidden = v === confirmedEx.toLowerCase();
+  renderExercisePicker();
+});
 
-$('#f-lift').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('#ex-name').value.trim();
-  const ps = parsedSets();
-  let bad = null;
-  $('#ex-err').textContent = ''; $('#sets-err').textContent = '';
-  $('#ex-name').removeAttribute('aria-invalid');
-  if (!name) { $('#ex-err').textContent = 'Name the exercise first.'; $('#ex-name').setAttribute('aria-invalid', 'true'); bad = $('#ex-name'); }
-  if (!ps.length) { $('#sets-err').textContent = 'Add reps to at least one set.'; bad = bad || $('#sets input'); }
-  if (bad) { bad.focus(); return; }
-  const t = new Date($('#lift-when').value).getTime() || Date.now();
-  const ex = store.addLift(name, t, ps);
-  const n = store.get().lifts.filter(l => l.exerciseId === ex.id).length;
-  toast(`Saved. ${ex.name} has ${n} ${n === 1 ? 'session' : 'sessions'} on its graph.`);
+function resetLiftForm() {
   sets = [{ reps: '', weight: '' }];
+  confirmedEx = '';
   $('#ex-name').value = '';
   $('#ex-last').textContent = '';
+  $('#lift-step2').hidden = true;
+  $('#ex-next-row').hidden = false;
   renderSets();
   renderExercisePicker();
   resetWhen();
+}
+
+$('#f-lift').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#lift-step2').hidden || $('#ex-name').value.trim().toLowerCase() !== confirmedEx.toLowerCase()) { goNext(); return; }
+  const name = $('#ex-name').value.trim();
+  const ps = parsedSets();
+  $('#sets-err').textContent = '';
+  if (!ps.length) { $('#sets-err').textContent = 'Add reps to at least one set.'; $('#sets input').focus(); return; }
+  const t = new Date($('#lift-when').value).getTime() || Date.now();
+  const ex = store.addLift(name, t, ps);
+  const n = store.get().lifts.filter(l => l.exerciseId === ex.id).length;
+  resetLiftForm();
+  $('#ex-name').focus();
+  toast(`Saved. ${ex.name} has ${n} ${n === 1 ? 'session' : 'sessions'} on its graph. Add another exercise whenever you're ready.`);
 });
 
 /* ---------- log view: body ---------- */
@@ -1555,7 +1853,7 @@ $('#f-check').addEventListener('submit', e => {
 });
 $('#f-check').addEventListener('reset', () => setTimeout(resetWhen));
 
-function resetWhen() { for (const id of ['lift-when', 'body-when', 'check-when']) if (!document.getElementById(id).matches(':focus')) document.getElementById(id).value = localNow(); }
+function resetWhen() { for (const id of ['lift-when', 'body-when', 'check-when', 'win-when']) if (!document.getElementById(id).matches(':focus')) document.getElementById(id).value = localNow(); }
 
 /* ---------- data view ---------- */
 function renderData() {
@@ -1624,17 +1922,20 @@ $('#clear').addEventListener('click', () => {
 
 /* ---------- boot ---------- */
 store.subscribe(() => {
+  wins.sync();
   trendsDirty = true;
   if (current === 'trends') renderTrends();
+  if (current === 'wins') renderWinsPage();
   renderData();
   renderExercisePicker();
-  renderSets();
+  if (store.wUnit() !== shownUnit) { shownUnit = store.wUnit(); renderSets(); }
 });
 if (store.storageOK === false) {
   $('#main').prepend(h('p', { class: 'card notice', role: 'status' },
     h('strong', { text: 'This browser is blocking saved data. ' }),
     'You can try everything, but entries disappear when you close this page. Opening the file in Chrome, Safari, Edge, or Firefox (not a private window) fixes it.'));
 }
+wins.sync();
 renderRange();
 renderMoodRows();
 renderSets();
