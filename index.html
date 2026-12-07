@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your trends · VECTOR</title>
+  <title>Your trends · Uptrend</title>
   <meta name="description" content="Track strength per exercise, body measurements, and how you feel, charted as smooth trend lines.">
   <meta name="theme-color" content="#0A0B0F">
-  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHRpdGxlPlZFQ1RPUjwvdGl0bGU+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMTEiIGZpbGw9IiNDOEZGMkUiLz48cGF0aCBkPSJNOCAyOUMxNSAyOSAxNS41IDE4IDIyIDE4LjVTMjggMTIgMzIgMTAuNSIgc3Ryb2tlPSIjMEEwQjBGIiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMTAuNSIgcj0iMy4zIiBmaWxsPSIjMEEwQjBGIi8+PC9zdmc+Cg==" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHRpdGxlPlVwdHJlbmQ8L3RpdGxlPjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjExIiBmaWxsPSIjQzhGRjJFIi8+PHBhdGggZD0iTTggMjlDMTUgMjkgMTUuNSAxOCAyMiAxOC41UzI4IDEyIDMyIDEwLjUiIHN0cm9rZT0iIzBBMEIwRiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjEwLjUiIHI9IjMuMyIgZmlsbD0iIzBBMEIwRiIvPjwvc3ZnPgo=" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Unbounded:wght@600;700;800&display=swap">
   <style>
-/* VECTOR brand tokens (working name). One source of truth for the app and the brand kit.
+/* Uptrend brand tokens. One source of truth for the app and the brand kit.
    Every text color below was checked against every background with tools/contrast.mjs. */
 :root {
   /* Surfaces */
@@ -55,7 +55,7 @@
   --focus: 0 0 0 3px var(--void), 0 0 0 6px var(--volt);
 }
 
-/* VECTOR app styles. Colors and type come from tokens.css. Smallest text anywhere is 14px (0.875rem). */
+/* Uptrend app styles. Colors and type come from tokens.css. Smallest text anywhere is 14px (0.875rem). */
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
 body {
@@ -99,7 +99,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { box-shadow: none; }
 }
 .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--bone); text-decoration: none; }
 .brand svg { width: 34px; height: 34px; }
-.wordmark { font: 800 1.25rem/1 var(--font-display); letter-spacing: 0.08em; }
+.wordmark { font: 800 1.25rem/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
 .nav ul { display: flex; gap: .35rem; list-style: none; margin: 0; padding: .3rem; background: var(--graphite); border: 1px solid var(--line); border-radius: 999px; }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.15rem; border-radius: 999px; color: var(--bone); text-decoration: none; font-weight: 600; }
 .nav a:hover { background: var(--slab); }
@@ -279,7 +279,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
   <header class="topbar">
     <a class="brand" href="#trends">
       <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="11" fill="#C8FF2E"/><path d="M8 29C15 29 15.5 18 22 18.5S28 12 32 10.5" stroke="#0A0B0F" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="10.5" r="3.3" fill="#0A0B0F"/></svg>
-      <span class="wordmark">VECTOR</span><span class="sr-only">, home</span>
+      <span class="wordmark">Uptrend</span><span class="sr-only">, home</span>
     </a>
     <nav class="nav" aria-label="Main">
       <ul>
@@ -438,7 +438,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <div class="view-head">
         <div>
           <h1 id="h-wins" tabindex="-1">Your wins</h1>
-          <p>Every win from the last 12 months: the ones VECTOR spots in your data and the ones you add yourself. The three most recent also show on Trends.</p>
+          <p>Every win from the last 12 months: the ones Uptrend spots in your data and the ones you add yourself. The three most recent also show on Trends.</p>
         </div>
       </div>
 
@@ -528,7 +528,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
   </main>
 
   <footer>
-    <span>VECTOR (working name). Your data stays on this device.</span>
+    <span>Uptrend: higher highs, higher lows. Your data stays on this device.</span>
     <span>Test build</span>
   </footer>
 
@@ -538,7 +538,8 @@ const store = (() => {
 // Local data store. Everything lives in this browser's localStorage; nothing leaves the device.
 // Canonical units: kilograms and centimeters. Display units come from settings.
 
-const KEY = 'vector.v1';
+const KEY = 'uptrend.v1';
+const OLD_KEYS = ['vector.v1']; // the app's working name before 2026-12-07
 const MOOD_KINDS = ['overall', 'sleep', 'energy', 'nutrition'];
 const MOOD_LABEL = { overall: 'Overall', sleep: 'Sleep', energy: 'Energy', nutrition: 'Nutrition' };
 const FACE_LABEL = { 1: 'Rough', 2: 'Okay', 3: 'Good' };
@@ -558,7 +559,7 @@ const blank = () => ({
 
 // Some browsers and private modes block storage. Then the app still works, but only until the page closes.
 const storageOK = (() => {
-  try { localStorage.setItem('vector.test', '1'); localStorage.removeItem('vector.test'); return true; } catch { return false; }
+  try { localStorage.setItem('uptrend.test', '1'); localStorage.removeItem('uptrend.test'); return true; } catch { return false; }
 })();
 
 let state = load();
@@ -567,7 +568,12 @@ const listeners = new Set();
 function load() {
   if (!storageOK) return blank();
   try {
-    const raw = localStorage.getItem(KEY);
+    let raw = localStorage.getItem(KEY);
+    // Carry over entries saved under the old working name, then remove the old copy.
+    if (!raw) {
+      const old = OLD_KEYS.find(k => localStorage.getItem(k));
+      if (old) { raw = localStorage.getItem(old); localStorage.setItem(KEY, raw); localStorage.removeItem(old); }
+    }
     if (!raw) return blank();
     const data = { ...blank(), ...JSON.parse(raw) };
     data.wins = { ...blank().wins, ...(data.wins || {}) };
@@ -670,7 +676,7 @@ const moodSeries = kind => state.moods.filter(m => m.kind === kind).sort((a, b) 
 const exportJSON = () => JSON.stringify(state, null, 2);
 function importJSON(text) {
   const data = JSON.parse(text);
-  if (!data || !Array.isArray(data.lifts) || !Array.isArray(data.moods)) throw new Error('This file is not a VECTOR backup.');
+  if (!data || !Array.isArray(data.lifts) || !Array.isArray(data.moods)) throw new Error('This file is not an Uptrend backup.');
   state = { ...blank(), ...data };
   state.wins = { ...blank().wins, ...(data.wins || {}) };
   save();
@@ -1289,7 +1295,7 @@ function route(focus = true) {
     document.querySelectorAll('[data-nav]').forEach(a => {
       if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    document.title = `${VIEWS[view]} · VECTOR`;
+    document.title = `${VIEWS[view]} · Uptrend`;
     if (view === 'trends' && trendsDirty) renderTrends();
     if (view === 'log' || view === 'wins') resetWhen();
     if (view === 'wins') renderWinsPage();
@@ -1499,7 +1505,7 @@ function renderHype() {
     list.append(h('li', { class: 'hype' },
       h('p', { class: 'kicker', text: 'Start here' }),
       h('h3', { text: 'Your wins show up here' }),
-      h('p', { text: 'Add one of your own with the button below. As you log, VECTOR spots personal bests, good streaks, and feelings trending up, and adds them for you.' })));
+      h('p', { text: 'Add one of your own with the button below. As you log, Uptrend spots personal bests, good streaks, and feelings trending up, and adds them for you.' })));
     return;
   }
   top.forEach(w => list.append(winCard(w, 'h3', false)));
@@ -1895,7 +1901,7 @@ $('#set-w').addEventListener('change', e => store.setSettings({ weightUnit: e.ta
 $('#set-l').addEventListener('change', e => store.setSettings({ lengthUnit: e.target.value }));
 $('#export').addEventListener('click', () => {
   const blob = new Blob([store.exportJSON()], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `vector-backup-${localNow().slice(0, 10)}.json` });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `uptrend-backup-${localNow().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove();
   toast('Backup downloaded.');
 });
