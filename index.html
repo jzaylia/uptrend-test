@@ -306,7 +306,8 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       </div>
 
       <section class="section" aria-labelledby="h-wins-recent" style="--accent: var(--volt)">
-        <h2 id="h-wins-recent">Wins</h2>
+        <h2 id="h-wins-recent">Upticks</h2>
+        <p class="muted" style="margin:-.5rem 0 1rem">Your 3 most recent wins.</p>
         <ul class="hype-list" id="hype"></ul>
         <div class="btn-row">
           <button class="btn btn-small" type="button" id="qw-toggle" aria-expanded="false" aria-controls="quick-win">Add a win</button>
@@ -438,7 +439,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
       <div class="view-head">
         <div>
           <h1 id="h-wins" tabindex="-1">Your wins</h1>
-          <p>Every win from the last 12 months: the ones Uptrend spots in your data and the ones you add yourself. The three most recent also show on Trends.</p>
+          <p>Every win from the last 12 months: the ones Uptrend spots in your data and the ones you add yourself. The three most recent also show on Trends as Upticks.</p>
         </div>
       </div>
 
@@ -1504,8 +1505,8 @@ function renderHype() {
   if (!top.length) {
     list.append(h('li', { class: 'hype' },
       h('p', { class: 'kicker', text: 'Start here' }),
-      h('h3', { text: 'Your wins show up here' }),
-      h('p', { text: 'Add one of your own with the button below. As you log, Uptrend spots personal bests, good streaks, and feelings trending up, and adds them for you.' })));
+      h('h3', { text: 'Your Upticks show up here' }),
+      h('p', { text: 'Your 3 most recent wins land here. Add one of your own with the button below. As you log, Uptrend spots personal bests, good streaks, and feelings trending up, and adds them for you.' })));
     return;
   }
   top.forEach(w => list.append(winCard(w, 'h3', false)));
