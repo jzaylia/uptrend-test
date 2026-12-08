@@ -3,14 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Your trends · Uptrend</title>
   <meta name="description" content="Track strength per exercise, body measurements, and how you feel, charted as smooth trend lines.">
   <meta name="theme-color" content="#0A0B0F">
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNDAgNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPlVwdHJlbmQ8L3RpdGxlPjxkZWZzPjxmaWx0ZXIgaWQ9ImciIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE0MCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEuMSIgcmVzdWx0PSJiIi8+PGZlTWVyZ2U+PGZlTWVyZ2VOb2RlIGluPSJiIi8+PGZlTWVyZ2VOb2RlIGluPSJTb3VyY2VHcmFwaGljIi8+PC9mZU1lcmdlPjwvZmlsdGVyPjwvZGVmcz48cmVjdCB4PSIuNSIgeT0iLjUiIHdpZHRoPSIzOSIgaGVpZ2h0PSIzOSIgcng9IjEwLjUiIGZpbGw9IiMwQTBCMEYiIHN0cm9rZT0iIzJBMkUzQSIvPjxnIGZpbHRlcj0idXJsKCNnKSI+PHBhdGggZD0iTTYgMTkuNUExMSAxMSAwIDAgMCAyOCAxOS41VjkuNU0yMi41IDE1TDI4IDkuNUwzMy41IDE1IiBzdHJva2U9IiNDOEZGMkUiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMSIgcj0iMi45IiBmaWxsPSIjQzhGRjJFIi8+PC9nPjwvc3ZnPg==" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Uptrend">
+  <style>
+/* Bundled fonts (SIL Open Font License 1.1). Built by tools/make-fonts.mjs; do not edit by hand. */
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 400; src: url(assets/fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 400; src: url(assets/fonts/inter-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 500; src: url(assets/fonts/inter-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 500; src: url(assets/fonts/inter-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/inter-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/inter-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 500; src: url(assets/fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 500; src: url(assets/fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/jetbrains-mono-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/jetbrains-mono-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/unbounded-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 600; src: url(assets/fonts/unbounded-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/unbounded-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 700; src: url(assets/fonts/unbounded-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 800; src: url(assets/fonts/unbounded-latin-ext-800-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 800; src: url(assets/fonts/unbounded-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+</style>
   <style>
 /* Uptrend brand tokens. One source of truth for the app and the brand kit.
    Every text color below was checked against every background with tools/contrast.mjs. */
@@ -134,7 +160,7 @@ main { max-width: 1180px; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.5rem) c
 label, legend { font-weight: 600; }
 .field { display: grid; gap: .4rem; }
 .field-hint { color: var(--fog); font-size: var(--fs-xs); font-weight: 400; }
-input[type="text"], input[type="email"], input[type="number"], input[type="datetime-local"], select, textarea {
+input[type="text"], input[type="email"], input[type="time"], input[type="number"], input[type="datetime-local"], select, textarea {
   min-height: 44px; width: 100%; padding: .55rem .8rem;
   background: var(--slab); color: var(--bone); border: 1.5px solid var(--edge); border-radius: var(--radius-sm);
   font: 400 var(--fs-sm)/1.3 var(--font-text);
@@ -339,6 +365,23 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 .dialog.share { border-color: var(--volt); }
 .share-status { color: var(--bone); font-size: var(--fs-xs); min-height: 1em; }
 @media (max-width: 560px) { .brand { margin-right: 0; } }
+
+/* App shell on phones: keep content clear of the notch, the status bar, and the home indicator. */
+:root { --top-pad: max(.75rem, env(safe-area-inset-top)); }
+/* Android's status bar is short (about 24px), so the app adds breathing room below it. */
+.in-app-android { --top-pad: calc(env(safe-area-inset-top) + .75rem); }
+.topbar { padding-top: var(--top-pad); padding-left: max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-left)); padding-right: max(clamp(1rem, 4vw, 2.5rem), env(safe-area-inset-right)); }
+footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
+.toast { bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + .75rem)); }
+@media (max-width: 560px) { .friends-btn { top: calc(var(--top-pad) + 17px - 22px); } }
+
+/* Footer links, About links, and the reminder checkbox */
+.foot-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.foot-links a, .link-list a { color: var(--bone); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+.link-list { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.check-row { display: flex; align-items: center; gap: .7rem; min-height: 44px; }
+.check-row input { width: 24px; height: 24px; accent-color: var(--volt); margin: 0; flex: none; }
+.check-row label { font-weight: 600; }
 
 </style>
 </head>
@@ -637,6 +680,20 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
           </div>
           <p class="muted small" style="margin-top:.75rem">Sample data is made up and replaces what is here now.</p>
         </section>
+
+        <section class="card" id="reminders-card" aria-labelledby="h-remind" hidden>
+          <h2 id="h-remind">Daily reminder</h2>
+          <p class="muted" style="margin-top:.5rem">A gentle nudge to log a workout, a check-in, or a win. It's off unless you turn it on.</p>
+          <form class="stack" id="f-remind" novalidate style="margin-top:1rem" aria-label="Daily reminder">
+            <div class="check-row"><input type="checkbox" id="remind-on"><label for="remind-on">Remind me every day</label></div>
+            <div class="field" style="max-width: 220px">
+              <label for="remind-time">At this time</label>
+              <input type="time" id="remind-time" value="19:00">
+            </div>
+            <p class="share-status" id="remind-status" aria-live="polite"></p>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">Save reminder</button></div>
+          </form>
+        </section>
       </div>
 
       <section class="section" aria-labelledby="h-ex">
@@ -659,12 +716,27 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
           <li><strong>1-rep max</strong> is not estimated. It is the heaviest weight you have actually lifted in a set of exactly 1 rep, and the PRs page keeps it as its own record.</li>
         </ul>
       </section>
+
+      <section class="section card" aria-labelledby="h-about">
+        <h2 id="h-about">About Uptrend</h2>
+        <p style="margin-top:.75rem">Version <span id="app-version">1.0.0</span>. Your entries are stored only on this device. Uptrend has no accounts, no ads, and no tracking, and it sends your data nowhere unless you choose to share or email it.</p>
+        <p style="margin-top:.75rem"><strong>Health notice.</strong> Uptrend is for general fitness tracking. It is not medical advice, and it does not diagnose, treat, or prevent any condition. Talk with a doctor before you start a new exercise program. Stop exercising if you feel pain, dizziness, or shortness of breath. Testing a 1-rep max carries a higher risk of injury, so use a spotter or safety equipment.</p>
+        <ul class="link-list">
+          <li><a href="privacy.html">Privacy policy</a></li>
+          <li><a href="terms.html">Terms of use</a></li>
+          <li><a href="support.html">Help and support</a></li>
+        </ul>
+      </section>
     </section>
   </main>
 
   <footer>
     <span>Uptrend: higher highs, higher lows. Your data stays on this device.</span>
-    <span>Test build</span>
+    <nav class="foot-links" aria-label="About Uptrend">
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms of use</a>
+      <a href="support.html">Help and support</a>
+    </nav>
   </footer>
 
   <dialog class="dialog" id="erase-dialog" aria-labelledby="erase-title" aria-describedby="erase-warn">
@@ -706,9 +778,132 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
+const native = (() => {
+// The bridge between Uptrend and the phone. Inside the iPhone and Android apps (built with Capacitor),
+// these use native features: lasting storage, the system share sheet, saving files, daily reminders,
+// and a light tap of vibration. In a web browser they fall back to what the browser can do.
+// Nothing here sends data anywhere; sharing only happens when the person picks a destination.
+
+const cap = () => window.Capacitor;
+const plugin = name => cap()?.Plugins?.[name];
+const isNative = () => !!cap()?.isNativePlatform?.();
+const platform = () => cap()?.getPlatform?.() || 'web';
+
+/* ---------- lasting storage ----------
+   Browsers and phones can clear a web view's storage when space runs low. In the apps, every save is
+   also written to native storage (UserDefaults on iPhone, SharedPreferences on Android), and the app
+   restores from it at launch if the web view's copy is gone. */
+function persist(key, json) {
+  if (!isNative()) return;
+  plugin('Preferences')?.set({ key, value: json }).catch(() => {});
+}
+async function restore(key) {
+  if (!isNative()) return;
+  try {
+    const { value } = await plugin('Preferences').get({ key });
+    if (value && !localStorage.getItem(key)) localStorage.setItem(key, value);
+  } catch { /* nothing saved yet */ }
+}
+
+/* ---------- splash screen (apps only) ---------- */
+function hideSplash() {
+  if (!isNative()) return;
+  try { plugin('SplashScreen')?.hide({ fadeOutDuration: 200 }); } catch { /* already hidden */ }
+}
+
+/* ---------- opening sms: and mailto: links ---------- */
+async function openLink(href) {
+  if (isNative() && plugin('AppLauncher')) {
+    try { await plugin('AppLauncher').openUrl({ url: href }); return true; } catch { return false; }
+  }
+  const a = document.createElement('a');
+  a.href = href;
+  document.body.append(a); a.click(); a.remove();
+  return true;
+}
+
+/* ---------- share sheet ---------- */
+const canShareText = () => isNative() || !!navigator.share;
+async function shareText({ title, text }) {
+  if (isNative()) return plugin('Share').share({ title, text, dialogTitle: title });
+  return navigator.share({ title, text });
+}
+
+/* ---------- files: share or save ----------
+   files: [{ name, text, type }]. In the apps, the files are written to the app's cache folder and handed
+   to the share sheet, which includes Save to Files, Mail, and Messages. In a browser, the share sheet is
+   used where it takes files; otherwise the files download. Returns 'shared', 'downloaded', or 'cancelled'. */
+async function shareFiles(files, { title, text }) {
+  try {
+    if (isNative()) {
+      const fs = plugin('Filesystem');
+      const uris = [];
+      for (const f of files) {
+        const { uri } = await fs.writeFile({ path: f.name, data: f.text, directory: 'CACHE', encoding: 'utf8' });
+        uris.push(uri);
+      }
+      await plugin('Share').share({ title, text, files: uris, dialogTitle: title });
+      return 'shared';
+    }
+    const webFiles = files.map(f => new File([f.text], f.name, { type: f.type }));
+    if (navigator.canShare && navigator.canShare({ files: webFiles })) {
+      await navigator.share({ title, text, files: webFiles });
+      return 'shared';
+    }
+  } catch (err) {
+    if (err && (err.name === 'AbortError' || /cancel/i.test(err.message || ''))) return 'cancelled';
+    if (isNative()) throw err;
+  }
+  for (const f of files) download(f.name, f.text, f.type);
+  return 'downloaded';
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- a light tap when something is saved (apps only) ---------- */
+function tap() {
+  if (isNative()) plugin('Haptics')?.impact({ style: 'LIGHT' }).catch(() => {});
+}
+
+/* ---------- daily reminder (apps only) ----------
+   One local notification a day at the chosen time. It is scheduled on the phone itself; no server
+   is involved. Off unless the person turns it on. */
+const remindersAvailable = () => isNative() && !!plugin('LocalNotifications');
+const REMINDER_ID = 1001;
+async function setReminder(on, hour, minute) {
+  const ln = plugin('LocalNotifications');
+  await ln.cancel({ notifications: [{ id: REMINDER_ID }] }).catch(() => {});
+  if (!on) return 'off';
+  let perm = await ln.checkPermissions();
+  if (perm.display !== 'granted') perm = await ln.requestPermissions();
+  if (perm.display !== 'granted') return 'denied';
+  await ln.schedule({ notifications: [{
+    id: REMINDER_ID,
+    title: 'Uptrend',
+    body: 'A minute for you: log a workout, a check-in, or a win.',
+    schedule: { on: { hour, minute }, allowWhileIdle: true },
+  }] });
+  return 'on';
+}
+
+/* ---------- offline support for the web version ---------- */
+function registerOffline() {
+  if (isNative() || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) return; // keep local testing uncached
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+return { persist, restore, hideSplash, openLink, shareText, shareFiles, download, tap, setReminder, registerOffline, isNative, platform, canShareText, remindersAvailable };
+})();
+
 const store = (() => {
 // Local data store. Everything lives in this browser's localStorage; nothing leaves the device.
 // Canonical units: kilograms and centimeters. Display units come from settings.
+
 
 const KEY = 'uptrend.v1';
 const OLD_KEYS = ['vector.v1']; // the app's working name before 2026-12-07
@@ -753,7 +948,12 @@ function load() {
     return data;
   } catch { return blank(); }
 }
-function save(notify = true) { if (storageOK) localStorage.setItem(KEY, JSON.stringify(state)); if (notify) listeners.forEach(fn => fn(state)); }
+function save(notify = true) {
+  const json = JSON.stringify(state);
+  if (storageOK) localStorage.setItem(KEY, json);
+  native.persist(KEY, json); // in the apps, a lasting copy in native storage too
+  if (notify) listeners.forEach(fn => fn(state));
+}
 const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const get = () => state;
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -947,7 +1147,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1514,6 +1714,7 @@ function toast(msg) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
+  native.tap();
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
 }
@@ -2211,9 +2412,16 @@ function renderData() {
 }
 $('#set-w').addEventListener('change', e => store.setSettings({ weightUnit: e.target.value }));
 $('#set-l').addEventListener('change', e => store.setSettings({ lengthUnit: e.target.value }));
-$('#export').addEventListener('click', () => {
-  downloadFile(`uptrend-backup-${localNow().slice(0, 10)}.json`, store.exportJSON(), 'application/json');
-  toast('Backup downloaded.');
+// Backups: in the apps, the share sheet opens with Save to Files; on the web, the file downloads.
+async function saveBackup() {
+  const res = await native.shareFiles([{ name: `uptrend-backup-${localNow().slice(0, 10)}.json`, text: store.exportJSON(), type: 'application/json' }],
+    { title: 'Uptrend backup', text: 'My Uptrend backup. Open it in Uptrend with Restore from backup.' });
+  return res;
+}
+$('#export').addEventListener('click', async () => {
+  const res = await saveBackup();
+  if (res === 'downloaded') toast('Backup downloaded.');
+  else if (res === 'shared') toast('Backup ready. Pick where to keep it, such as Files or Drive.');
 });
 $('#import-btn').addEventListener('click', () => $('#import').click());
 $('#import').addEventListener('change', async e => {
@@ -2243,9 +2451,9 @@ $('#clear').addEventListener('click', () => {
   eraseDialog.showModal();
   $('#erase-word').focus();
 });
-$('#erase-backup').addEventListener('click', () => {
-  downloadFile(`uptrend-backup-${localNow().slice(0, 10)}.json`, store.exportJSON(), 'application/json');
-  $('#erase-err').textContent = 'Backup downloaded. Your data is still here.';
+$('#erase-backup').addEventListener('click', async () => {
+  const res = await saveBackup();
+  if (res !== 'cancelled') $('#erase-err').textContent = 'Backup saved. Your data is still here.';
 });
 $('#erase-cancel').addEventListener('click', () => eraseDialog.close());
 $('#f-erase').addEventListener('submit', e => {
@@ -2258,6 +2466,7 @@ $('#f-erase').addEventListener('submit', e => {
   }
   erased = true;
   store.clearAll();
+  if (native.remindersAvailable()) { native.setReminder(false).catch(() => {}); $('#remind-on').checked = false; }
   eraseDialog.close();
   toast('Everything erased.');
 });
@@ -2333,7 +2542,7 @@ function showLogRename(ex) {
 /* ---------- PRs page ---------- */
 const openPR = new Set();
 let prCharts = [];
-function prText(weighted, v) { return weighted ? `${num(store.toDisplayW(v))} ${store.wUnit()}` : `${Math.round(v)} reps`; }
+function prText(weighted, v) { return weighted ? `${num(store.toDisplayW(v))} ${store.wUnit()}` : `${Math.round(v)} ${Math.round(v) === 1 ? 'rep' : 'reps'}`; }
 function renderPRs() {
   prCharts.forEach(c => c.destroy());
   prCharts = [];
@@ -2529,23 +2738,18 @@ function prSummary() {
   return store.get().exercises.map(ex => ({ ex, ...store.prHistory(ex.id) })).filter(x => x.list.length)
     .map(x => { const one = store.oneRepHistory(x.ex.id); return `- ${x.ex.name}: ${prText(x.weighted, x.list[x.list.length - 1].v)}${x.weighted ? ' est. max' : ''}${one.length ? `, 1-rep max ${prText(true, one[one.length - 1].v)}` : ''}`; });
 }
-function downloadFile(name, text, type) {
-  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
-  document.body.append(a); a.click(); a.remove();
-}
 $('#email-data').addEventListener('click', async () => {
   const st = store.get(), date = localNow().slice(0, 10);
   const csvName = `uptrend-data-${date}.csv`, jsonName = `uptrend-backup-${date}.json`;
   const csv = dataCSV();
-  const files = [new File([csv], csvName, { type: 'text/csv' }), new File([store.exportJSON()], jsonName, { type: 'application/json' })];
-  if (navigator.canShare && navigator.canShare({ files })) {
-    try {
-      await navigator.share({ files, title: 'My Uptrend data', text: `My Uptrend data from ${formatWhen(Date.now(), false)}. The .csv file opens in any spreadsheet app. The .json file restores everything in Uptrend.` });
-      toast(st.settings.email ? `Sent to your share sheet. Pick Mail and send it to ${st.settings.email}.` : 'Sent to your share sheet.');
-      return;
-    } catch (err) { if (err.name === 'AbortError') return; }
+  const files = [{ name: csvName, text: csv, type: 'text/csv' }, { name: jsonName, text: store.exportJSON(), type: 'application/json' }];
+  const webFiles = files.map(f => new File([f.text], f.name, { type: f.type }));
+  if (native.isNative() || (navigator.canShare && navigator.canShare({ files: webFiles }))) {
+    const res = await native.shareFiles(files, { title: 'My Uptrend data', text: `My Uptrend data from ${formatWhen(Date.now(), false)}. The .csv file opens in any spreadsheet app. The .json file restores everything in Uptrend.` });
+    if (res === 'shared') toast(st.settings.email ? `Pick Mail and send it to ${st.settings.email}.` : 'Pick Mail, or wherever you want to send it.');
+    if (res !== 'downloaded') return;
   }
-  downloadFile(csvName, csv, 'text/csv');
+  native.download(csvName, csv, 'text/csv');
   const prs = prSummary();
   const body = [
     `Attach the file ${csvName} from your Downloads folder. It opens in any spreadsheet app.`,
@@ -2557,8 +2761,7 @@ $('#email-data').addEventListener('click', async () => {
     'To move everything to another device, use Download backup in Uptrend Settings.',
   ].join('\n');
   const href = `mailto:${encodeURIComponent(st.settings.email || '')}?subject=${encodeURIComponent(`My Uptrend data, ${date}`)}&body=${encodeURIComponent(body)}`;
-  const a = h('a', { href });
-  document.body.append(a); a.click(); a.remove();
+  await native.openLink(href);
   toast(`${csvName} downloaded. Your email app should open next; attach the file there.`);
 });
 
@@ -2571,20 +2774,19 @@ const shareMessage = () => { const m = $('#share-msg').value.trim() || SHARE_TEX
 $('#share-open').addEventListener('click', () => {
   $('#share-msg').value = SHARE_TEXT;
   $('#share-status').textContent = '';
-  $('#share-more').hidden = !navigator.share;
+  $('#share-more').hidden = !native.canShareText();
   shareDialog.showModal();
   $('#f-share button[type="submit"]').focus();
 });
 $('#f-share').addEventListener('submit', e => {
   e.preventDefault();
   // sms:?&body= opens the messaging app with the text filled in on iPhone, Android, and Mac.
-  const a = h('a', { href: `sms:?&body=${encodeURIComponent(shareMessage())}` });
-  document.body.append(a); a.click(); a.remove();
+  native.openLink(`sms:?&body=${encodeURIComponent(shareMessage())}`);
   $('#share-status').textContent = 'Your messaging app should open with the message ready to send. If nothing opens on this device, use Copy link and paste it into a text.';
 });
 $('#share-more').addEventListener('click', async () => {
-  try { await navigator.share({ title: 'Uptrend', text: shareMessage() }); shareDialog.close(); }
-  catch (err) { if (err.name !== 'AbortError') $('#share-status').textContent = 'Sharing did not open here. Use Send a text or Copy link instead.'; }
+  try { await native.shareText({ title: 'Uptrend', text: shareMessage() }); shareDialog.close(); }
+  catch (err) { if (err.name !== 'AbortError' && !/cancel/i.test(err.message || '')) $('#share-status').textContent = 'Sharing did not open here. Use Send a text or Copy link instead.'; }
 });
 $('#share-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(SHARE_URL); $('#share-status').textContent = 'Link copied. Paste it into a text or any message.'; }
@@ -2608,6 +2810,39 @@ document.querySelectorAll('[data-collapse]').forEach(btn => btn.addEventListener
   store.setSettings({ collapsed: closed }, false);
   applyCollapse();
 }));
+
+/* ---------- inside the iPhone and Android apps ---------- */
+if (native.isNative()) {
+  document.documentElement.classList.add('in-app', `in-app-${native.platform()}`);
+  $('#export').textContent = 'Save backup';
+  $('#erase-backup').textContent = 'Save a backup first';
+}
+// Daily reminder: shown only in the apps, where the phone can schedule a notification by itself.
+if (native.remindersAvailable()) {
+  const r = store.get().settings.reminder || { on: false, time: '19:00' };
+  $('#reminders-card').hidden = false;
+  $('#remind-on').checked = !!r.on;
+  $('#remind-time').value = r.time || '19:00';
+  $('#f-remind').addEventListener('submit', async e => {
+    e.preventDefault();
+    const on = $('#remind-on').checked, time = $('#remind-time').value || '19:00';
+    const [hour, minute] = time.split(':').map(Number);
+    let res;
+    try { res = await native.setReminder(on, hour, minute); } catch { res = 'error'; }
+    if (res === 'denied') {
+      $('#remind-on').checked = false;
+      $('#remind-status').textContent = 'Notifications are turned off for Uptrend. To get reminders, allow them in your phone\'s Settings, then try again.';
+      store.setSettings({ reminder: { on: false, time } }, false);
+      return;
+    }
+    if (res === 'error') { $('#remind-status').textContent = 'The reminder could not be set. Try again.'; return; }
+    store.setSettings({ reminder: { on, time } }, false);
+    const shown = new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    $('#remind-status').textContent = on ? `Reminder set for ${shown} every day.` : 'Reminder off.';
+    toast(on ? `Daily reminder set for ${shown}.` : 'Daily reminder off.');
+  });
+}
+native.registerOffline();
 
 /* ---------- boot ---------- */
 store.subscribe(() => {
