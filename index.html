@@ -175,7 +175,6 @@ input[type="number"] { font-family: var(--font-data); }
 ::placeholder { color: var(--fog); opacity: 1; }
 input:focus-visible, select:focus-visible { border-color: var(--volt); }
 input[aria-invalid="true"] { border-color: var(--flare); }
-input::-webkit-calendar-picker-indicator { filter: invert(1); }
 .error { color: var(--flare); font-weight: 600; }
 
 /* ---------- cards ---------- */
@@ -268,8 +267,8 @@ form.card > h2::before { content: ""; width: 10px; height: 10px; border-radius: 
 .set-row.timed { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: .5rem; }
 .set-row.timed .set-n { grid-column: 1 / 3; }
 .set-row.timed .icon-btn { justify-self: end; }
-#set-mode { justify-self: start; }
-#set-mode button { min-height: 44px; padding: 0 1.25rem; }
+#set-mode, .set-mode { justify-self: start; }
+#set-mode button, .set-mode button { min-height: 44px; padding: 0 1.25rem; }
 #mode-note:empty { display: none; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1.5px solid var(--edge); background: transparent; color: var(--bone); cursor: pointer; }
 .icon-btn:hover { border-color: var(--flare); color: var(--flare); }
@@ -399,6 +398,25 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
 .check-row input { width: 24px; height: 24px; accent-color: var(--volt); margin: 0; flex: none; }
 .check-row label { font-weight: 600; }
 
+/* Editing an entry: the quiet button on a chosen dot, the table's Edit links, and the popup. */
+.chart-plot.can-edit { cursor: pointer; }
+.chart-tip { max-width: min(calc(100% - 8px), 320px); }
+.tip-extra { white-space: normal; }
+.chart-tip.pinned { pointer-events: auto; cursor: default; }
+.tip-edit { justify-self: start; min-height: 44px; margin: .1rem 0 -.5rem; padding: 0; border: 0; background: none; color: var(--bone); font: 600 var(--fs-xs)/1 var(--font-text); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; cursor: pointer; }
+.row-edit { min-height: 36px; margin: -.4rem 0; padding: 0 .25rem; border: 0; background: none; color: var(--bone); font: 600 var(--fs-xs)/1 var(--font-text); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; cursor: pointer; }
+.tip-edit:hover, .row-edit:hover { color: var(--volt); text-decoration-color: currentColor; }
+.dialog.edit { border-color: var(--edge); }
+#edit-body { display: grid; gap: 1.1rem; }
+#edit-body .mood-row { padding: 0; }
+.edit-delete { margin-left: auto; }
+.pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.pick { display: grid; gap: .25rem; width: 100%; min-height: 44px; padding: .6rem .9rem; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--slab); color: var(--bone); font: 500 var(--fs-sm)/1.35 var(--font-text); text-align: left; cursor: pointer; }
+.pick:hover { border-color: var(--bone); }
+.pick .meta { color: var(--fog); font: 500 var(--fs-xs)/1.3 var(--font-data); }
+/* A tall popup scrolls inside itself and stays clear of the camera cutout and the home indicator. */
+.dialog { max-height: calc(100% - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+
 </style>
 </head>
 <body>
@@ -427,7 +445,7 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
       <div class="view-head">
         <div>
           <h1 id="h-trends" tabindex="-1">Your trends</h1>
-          <p>Every entry you log lands on a graph. Hover, tap, or use the arrow keys on a chart to read each point.</p>
+          <p>Every entry you log lands on a graph. Hover, tap, or use the arrow keys on a chart to read each point. To fix or delete an entry, choose its point.</p>
         </div>
         <div class="btn-row">
           <div class="seg" role="group" aria-label="Time range" id="range"></div>
@@ -519,12 +537,15 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
           <div class="field">
             <label for="ex-name">Exercise</label>
             <span class="field-hint" id="ex-hint">Type any exercise, or tap one you've logged before. A new name gets its own graph.</span>
-            <input type="text" id="ex-name" list="ex-list" autocomplete="off" enterkeyhint="next" aria-describedby="ex-hint ex-err" required>
+            <input type="text" id="ex-name" list="ex-list" autocomplete="off" autocorrect="off" enterkeyhint="next" aria-describedby="ex-hint ex-err" required>
             <datalist id="ex-list"></datalist>
             <div class="chips" id="ex-chips" role="group" aria-label="Your exercises"></div>
             <p class="error" id="ex-err" aria-live="polite"></p>
           </div>
-          <div class="btn-row" id="ex-next-row"><button class="btn btn-primary" type="button" id="ex-next">Next</button></div>
+          <div class="btn-row" id="ex-next-row">
+            <button class="btn btn-primary" type="button" id="ex-next">Next</button>
+            <button class="btn" type="button" id="ex-cancel" hidden>Cancel</button>
+          </div>
           <p class="muted small" id="ex-last" aria-live="polite"></p>
           <div class="btn-row" id="ex-rename-row" hidden>
             <button class="btn btn-small" type="button" id="ex-rename"></button>
@@ -554,7 +575,10 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
               <label for="lift-when">When</label>
               <input type="datetime-local" id="lift-when" required>
             </div>
-            <div class="btn-row"><button class="btn btn-primary" type="submit">Save exercise</button></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="submit">Save exercise</button>
+              <button class="btn" type="button" id="lift-cancel">Cancel</button>
+            </div>
           </div>
         </form>
 
@@ -653,7 +677,7 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
 
       <section class="section" aria-labelledby="h-win-list">
         <div class="view-head" style="margin-bottom:1rem">
-          <h2 id="h-win-list">Last 12 months</h2>
+          <h2 id="h-win-list" tabindex="-1">Last 12 months</h2>
           <div class="seg" role="group" aria-label="Which wins to show" id="win-filter"></div>
         </div>
         <div id="win-list"></div>
@@ -795,6 +819,10 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
         <button class="btn" type="button" id="erase-cancel">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="dialog edit" id="edit-dialog" aria-labelledby="edit-title">
+    <div id="edit-body"></div>
   </dialog>
 
   <dialog class="dialog share" id="share-dialog" aria-labelledby="share-title" aria-describedby="share-desc">
@@ -1069,6 +1097,19 @@ function addMoods(t, values) {
   for (const [kind, value] of Object.entries(values)) state.moods.push({ id: uid(), kind, t, value });
   save();
 }
+// Edits. One call is one save, so the graphs, PRs, and wins are worked out once.
+function updateLift(id, { name, t, sets }) {
+  const l = state.lifts.find(x => x.id === id);
+  if (!l) return null;
+  const ex = ensureExercise(name);
+  Object.assign(l, { exerciseId: ex.id, t, sets });
+  save();
+  return ex;
+}
+function updateEntries(coll, ids, patch) {
+  state[coll].forEach(x => { if (ids.includes(x.id)) Object.assign(x, patch(x)); });
+  save();
+}
 function removeEntry(coll, id) { state[coll] = state[coll].filter(x => x.id !== id); save(); }
 const cleanName = name => name.trim().replace(/\s+/g, ' ');
 function renameExercise(id, name) {
@@ -1088,6 +1129,10 @@ function removeExercise(id) {
 }
 /* ---------- wins ---------- */
 function addManualWin(text, t) { state.wins.list.push({ id: uid(), source: 'me', t, text: text.trim() }); save(); }
+function updateWin(id, { text, t }) {
+  const w = state.wins.list.find(x => x.id === id && x.source === 'me'); // spotted wins are worded by the app
+  if (w && text.trim()) { w.text = text.trim(); w.t = t; save(); }
+}
 /* ---------- journal ---------- */
 function addJournal(text, t) { state.journal.push({ id: uid(), t, text: text.trim() }); save(); }
 function updateJournal(id, text) {
@@ -1167,9 +1212,9 @@ function liftSeries(exId, metric) {
   }).filter(p => metric !== 'load' || p.v > 0);
 }
 const measureSeries = kind => state.measures.filter(m => m.kind === kind).sort((a, b) => a.t - b.t)
-  .map(m => ({ t: m.t, v: kind === 'weight' ? toDisplayW(m.value) : toDisplayL(m.value) }));
+  .map(m => ({ t: m.t, v: kind === 'weight' ? toDisplayW(m.value) : toDisplayL(m.value), entry: m }));
 const moodSeries = kind => state.moods.filter(m => m.kind === kind).sort((a, b) => a.t - b.t)
-  .map(m => ({ t: m.t, v: m.value }));
+  .map(m => ({ t: m.t, v: m.value, entry: m }));
 
 /* ---------- backup ---------- */
 const exportJSON = () => JSON.stringify(state, null, 2);
@@ -1215,7 +1260,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, exerciseModes, fmtTime, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, liftMode, TIME_METRICS, metricsFor, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, exerciseModes, fmtTime, ensureExercise, addLift, addMeasure, addMoods, updateLift, updateEntries, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, updateWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, liftMode, TIME_METRICS, metricsFor, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1270,18 +1315,21 @@ function niceStep(span, target = 4) {
 const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
 const timeStep = (span, target = 4) => TIME_STEPS.find(s => span / s <= target + 1) || niceStep(span / 3600, target) * 3600;
 
+// The logged entries behind a dot: usually one, or several when the dot is an average.
+const itemsOf = p => p.items || [p];
+
 // Merge identical timestamps, then average into days, weeks, or months when a range is crowded.
 function prepare(points, maxPoints = 90) {
   const byT = new Map();
   for (const p of points) { const g = byT.get(p.t) || []; g.push(p); byT.set(p.t, g); }
-  let out = [...byT.values()].map(g => (g.length === 1 ? g[0] : { ...g[g.length - 1], v: g.reduce((a, b) => a + b.v, 0) / g.length, n: g.length }));
+  let out = [...byT.values()].map(g => (g.length === 1 ? g[0] : { ...g[g.length - 1], v: g.reduce((a, b) => a + b.v, 0) / g.length, n: g.length, items: g }));
   let note = '';
   const buckets = [['day', d => { d.setHours(12, 0, 0, 0); }], ['week', d => { d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - d.getDay() + 3); }], ['month', d => { d.setHours(12, 0, 0, 0); d.setDate(15); }]];
   for (const [name, snap] of buckets) {
     if (out.length <= maxPoints) break;
     const g = new Map();
-    for (const p of out) { const d = new Date(p.t); snap(d); const k = d.getTime(); const a = g.get(k) || { t: k, sum: 0, n: 0 }; a.sum += p.v; a.n += p.n || 1; g.set(k, a); }
-    out = [...g.values()].sort((a, b) => a.t - b.t).map(a => ({ t: a.t, v: a.sum / a.n, n: a.n, bucket: name }));
+    for (const p of out) { const d = new Date(p.t); snap(d); const k = d.getTime(); const a = g.get(k) || { t: k, sum: 0, n: 0, items: [] }; a.sum += p.v; a.n += p.n || 1; a.items.push(...itemsOf(p)); g.set(k, a); }
+    out = [...g.values()].sort((a, b) => a.t - b.t).map(a => ({ t: a.t, v: a.sum / a.n, n: a.n, items: a.items, bucket: name }));
     note = `Showing ${name}ly averages so the line stays readable.`;
   }
   return { points: out, note };
@@ -1324,13 +1372,14 @@ function createChart(host, opts) {
   const tip = document.createElement('div');
   tip.className = 'chart-tip';
   tip.hidden = true;
-  tip.setAttribute('aria-hidden', 'true');
   const note = document.createElement('p');
   note.className = 'chart-note';
   plot.append(tip);
   host.append(plot, live, note);
 
   let cfg = opts, pts = [], screen = [], active = -1, animated = false, svg;
+  // Pointing at a dot only shows its numbers. Choosing it (a tap, a click, or the arrow keys) keeps them open with a way to edit.
+  let pinned = false, wanted = null, downX = 0;
 
   function draw() {
     const W = Math.max(260, plot.clientWidth), H = cfg.height || 230;
@@ -1340,7 +1389,8 @@ function createChart(host, opts) {
     const smoothing = cfg.smooth && pts.length >= 5;
     note.textContent = [smoothing ? 'The line is your smoothed trend; dots are your actual entries.' : '', n].filter(Boolean).join(' ');
     note.hidden = !note.textContent;
-    plot.setAttribute('aria-label', `${cfg.title} chart. ${cfg.summary || ''} Use the left and right arrow keys to read each point.`);
+    plot.setAttribute('aria-label', `${cfg.title} chart. ${cfg.summary || ''} Use the left and right arrow keys to read each point.${cfg.onEdit ? ' Press Enter to edit or delete the entry you are on.' : ''}`);
+    plot.classList.toggle('can-edit', !!cfg.onEdit);
     if (svg) svg.remove();
     svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true', focusable: 'false' });
     plot.insertBefore(svg, tip);
@@ -1416,6 +1466,11 @@ function createChart(host, opts) {
     el('circle', { r: 6.5, fill: cfg.color, class: 'cross-dot' }, cross);
     svg._cross = cross; svg._H = H;
     if (active >= pts.length) active = pts.length - 1;
+    if (wanted) {
+      const i = pts.findIndex(p => itemsOf(p).some(q => q.entry && q.entry.id === wanted));
+      wanted = null;
+      if (i >= 0) { active = i; pinned = true; }
+    }
     if (active >= 0) show(active, false);
   }
 
@@ -1428,45 +1483,85 @@ function createChart(host, opts) {
     cross.children[1].setAttribute('cx', s.x); cross.children[1].setAttribute('cy', s.y);
     const when = p.bucket ? `${p.bucket === 'day' ? '' : `${p.bucket} of `}${formatWhen(p.t, false)}` : formatWhen(p.t);
     const val = cfg.format(p.v, p);
-    const extra = cfg.detail && !p.bucket ? cfg.detail(p) : (p.n > 1 ? `Average of ${p.n} entries` : '');
+    const extra = p.n > 1 ? `Average of ${p.n} entries` : cfg.detail ? cfg.detail(p) : '';
     tip.innerHTML = '';
     const a = document.createElement('span'); a.className = 'tip-val'; a.textContent = val;
     const b = document.createElement('span'); b.className = 'tip-when'; b.textContent = when;
     tip.append(a, b);
     if (extra) { const c = document.createElement('span'); c.className = 'tip-extra'; c.textContent = extra; tip.append(c); }
+    for (const n of tip.children) n.setAttribute('aria-hidden', 'true'); // the live line below says the same words
+    const canEdit = pinned && !!cfg.onEdit;
+    tip.classList.toggle('pinned', canEdit);
+    if (canEdit) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'tip-edit'; btn.textContent = 'Edit or delete';
+      const sr = document.createElement('span');
+      sr.className = 'sr-only'; sr.textContent = ` entry from ${when}`;
+      btn.append(sr);
+      btn.addEventListener('click', () => cfg.onEdit(p));
+      tip.append(btn);
+    }
     tip.hidden = false;
     const tw = tip.offsetWidth, W = plot.clientWidth;
     tip.style.left = `${Math.min(W - tw - 4, Math.max(4, s.x - tw / 2))}px`;
-    tip.style.top = `${Math.max(0, s.y - tip.offsetHeight - 16)}px`;
+    // Above the dot when there is room, and below it when there is not, so the dot stays in view.
+    const above = s.y - tip.offsetHeight - 16;
+    tip.style.top = `${above >= 0 ? above : s.y + 16}px`;
     if (announce) live.textContent = [`${when}: ${val}.`, extra].filter(Boolean).join(' ');
   }
-  function hide() { if (svg && svg._cross) svg._cross.setAttribute('visibility', 'hidden'); tip.hidden = true; active = -1; }
-
-  plot.addEventListener('pointermove', e => {
-    if (!screen.length) return;
+  function hide() { if (svg && svg._cross) svg._cross.setAttribute('visibility', 'hidden'); tip.hidden = true; active = -1; pinned = false; }
+  const pin = (i, announce) => { pinned = true; show(i, announce); };
+  const nearest = e => {
     const x = e.clientX - plot.getBoundingClientRect().left;
     let best = 0;
     for (let i = 1; i < screen.length; i++) if (Math.abs(screen[i].x - x) < Math.abs(screen[best].x - x)) best = i;
-    show(best, false);
+    return best;
+  };
+
+  plot.addEventListener('pointermove', e => {
+    if (!screen.length || tip.contains(e.target)) return;
+    if (pinned && e.pointerType === 'mouse') return; // so the mouse can travel to the Edit button
+    pinned = false;
+    show(nearest(e), false);
   });
-  plot.addEventListener('pointerleave', () => { if (document.activeElement !== plot) hide(); });
-  plot.addEventListener('blur', hide);
+  plot.addEventListener('pointerdown', e => { downX = e.clientX; });
+  // A finger that slides along the line and lifts keeps the dot it stopped on. A tap arrives as a click.
+  plot.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse' && screen.length && !tip.contains(e.target) && Math.abs(e.clientX - downX) > 8) pin(nearest(e), true);
+  });
+  plot.addEventListener('click', e => {
+    if (!screen.length || tip.contains(e.target)) return;
+    plot.focus({ preventScroll: true });
+    pin(nearest(e), true);
+  });
+  tip.addEventListener('mousedown', e => e.preventDefault()); // keep focus on the chart while its button is pressed
+  plot.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  plot.addEventListener('focusout', e => {
+    if (pinned && plot.contains(document.activeElement)) return; // only the window lost focus, so keep the chosen dot
+    if (!plot.contains(e.relatedTarget)) hide();
+  });
+  const outside = e => { if (pinned && !plot.contains(e.target)) hide(); };
+  document.addEventListener('pointerdown', outside);
   plot.addEventListener('keydown', e => {
     if (!pts.length) return;
+    if (e.key === 'Escape') { if (e.target !== plot) plot.focus({ preventScroll: true }); hide(); return; }
+    if (e.target !== plot) return; // the Edit button handles its own keys
     const map = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
-    if (e.key in map) { e.preventDefault(); show(active < 0 ? pts.length - 1 : active + map[e.key]); }
-    else if (e.key === 'Home') { e.preventDefault(); show(0); }
-    else if (e.key === 'End') { e.preventDefault(); show(pts.length - 1); }
-    else if (e.key === 'Escape') hide();
+    if (e.key in map) { e.preventDefault(); pin(active < 0 ? pts.length - 1 : active + map[e.key]); }
+    else if (e.key === 'Home') { e.preventDefault(); pin(0); }
+    else if (e.key === 'End') { e.preventDefault(); pin(pts.length - 1); }
+    else if (e.key === 'Enter' && active >= 0 && cfg.onEdit) { e.preventDefault(); cfg.onEdit(pts[active]); }
   });
 
   let lastW = -1;
   const ro = new ResizeObserver(() => { const w = plot.clientWidth; if (w !== lastW) { lastW = w; draw(); } });
   ro.observe(plot);
-  return { update(next) { cfg = { ...cfg, ...next }; draw(); }, destroy() { ro.disconnect(); } };
+  return { update(next) { cfg = { ...cfg, ...next }; draw(); }, destroy() { ro.disconnect(); document.removeEventListener('pointerdown', outside); },
+    // Focus the chart and open one entry's dot again, for example right after an edit.
+    select(entryId) { wanted = entryId; plot.focus({ preventScroll: true }); if (svg) draw(); } };
 }
 
-return { monotonePath, prepare, trend, createChart, formatWhen };
+return { monotonePath, prepare, trend, createChart, formatWhen, itemsOf };
 })();
 
 const wins = (() => {
@@ -1679,7 +1774,7 @@ function sync() {
     if (w.source === 'me') { list.push(w); continue; }
     const c = byKey.get(w.key);
     if (!c) { changed = true; continue; } // its entries were deleted
-    if (c.t !== w.t || JSON.stringify(c.data) !== JSON.stringify(w.data)) { changed = true; w.t = c.t; w.data = c.data; }
+    if (c.t !== w.t || c.exId !== w.exId || JSON.stringify(c.data) !== JSON.stringify(w.data)) { changed = true; w.t = c.t; w.data = c.data; if (c.exId) w.exId = c.exId; }
     list.push(w);
   }
   const have = new Set(list.map(w => w.key));
@@ -1701,7 +1796,7 @@ function view(w) {
   const st = store.get();
   const ex = st.exercises.find(e => e.id === w.exId);
   const W = store.wUnit();
-  const fw = kg => { const v = store.toDisplayW(kg); return `${v < 10 ? (Math.round(v * 10) / 10) : Math.round(v)} ${W}`; };
+  const fw = kg => { const v = store.toDisplayW(kg); return `${v < 10 || w.data.load ? (Math.round(v * 10) / 10) : Math.round(v)} ${W}`; };
   const d = w.data;
   const s = { ...d, ex: ex ? ex.name : 'an exercise' };
   if (w.type === 'pr') { const f = d.timed ? store.fmtTime : d.weighted || d.load ? fw : n => `${Math.round(n)}`; s.val = f(d.val); s.gain = f(d.gain); }
@@ -1741,7 +1836,7 @@ return { sync, view, lastYear, featured, KICKER, pinned };
 })();
 
 const app = (() => {
-const { createChart, formatWhen } = chart;
+const { createChart, formatWhen, itemsOf } = chart;
 
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
@@ -1780,14 +1875,19 @@ let winFilter = 'all';
 /* ---------- formatting ---------- */
 const num = v => {
   const a = Math.abs(v);
-  const s = a >= 1000 ? Math.round(v).toLocaleString() : a >= 100 ? Math.round(v).toString() : (Math.round(v * 10) / 10).toString();
+  // One decimal below 1,000, so a 132.5 lb set reads as 132.5 and close gridlines get different labels.
+  const s = a >= 1000 ? Math.round(v).toLocaleString() : (Math.round(v * 10) / 10).toString();
   return s;
 };
 const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
 const pad = n => String(n).padStart(2, '0');
 // Short clock form for graph labels only: 0:45, 1:30, 1:05:00. Everywhere else, store.fmtTime writes the units out.
 const clock = v => { const s = Math.round(v), m = Math.floor(s / 60); return m < 60 ? `${m}:${pad(s % 60)}` : `${Math.floor(m / 60)}:${pad(m % 60)}:${pad(s % 60)}`; };
-const localNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+// A date and time in the form a date box needs.
+const localTime = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const localNow = () => localTime(Date.now());
+// Numbers going back into a box keep what was typed: two decimals, because one would change 61.25 kg.
+const exact = v => String(Math.round(v * 100) / 100);
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -1822,7 +1922,7 @@ function route(focus = true) {
     if (view === 'log' || view === 'wins') resetWhen();
     if (view === 'wins') renderWinsPage();
     if (view === 'prs') renderPRs();
-    if (focus && !target) $(`#h-${view}`).focus();
+    if (focus && !target) { window.scrollTo(0, 0); $(`#h-${view}`).focus({ preventScroll: true }); } // start at the top, clear of the sticky bar
   }
   if (target) { scrollBelowBar(target); target.focus({ preventScroll: true }); }
 }
@@ -1900,7 +2000,7 @@ function dataTable(caption, rows, cols) {
       h('table', {},
         h('caption', { class: 'sr-only', text: `${caption}, newest first` }),
         h('thead', {}, h('tr', {}, cols.map(c => h('th', { scope: 'col', class: c.num ? 'num' : null, text: c.label })))),
-        h('tbody', {}, rows.slice().reverse().map(r => h('tr', {}, cols.map(c => h('td', { class: c.num ? 'num' : null, text: c.get(r) }))))))));
+        h('tbody', {}, rows.slice().reverse().map(r => h('tr', {}, cols.map(c => h('td', { class: c.num ? 'num' : null }, c.get(r)))))))));
 }
 
 function emptyCard(title, msg, linkText, href) {
@@ -1910,7 +2010,7 @@ function emptyCard(title, msg, linkText, href) {
     h('a', { class: 'btn btn-small', href }, linkText));
 }
 
-function chartCard({ id, title, color, full, unitLabel, kind, fmt = num, format, tick, time, detail, toggle, tableCols, extra, action }) {
+function chartCard({ id, title, color, full, unitLabel, kind, fmt = num, format, tick, time, detail, toggle, tableCols, extra, action, coll }) {
   const series = inRange(full);
   const card = h('article', { class: 'card chart-card', id });
   const head = h('header');
@@ -1934,20 +2034,25 @@ function chartCard({ id, title, color, full, unitLabel, kind, fmt = num, format,
     const tr = MOOD_PILL[moodTrend(series).dir];
     stat.append(h('span', { class: 'big', text: store.FACE_LABEL[last.v] }), h('span', { class: 'unit', text: 'latest' }), moodPill(series));
     if (series.length >= TREND_MIN) stat.append(h('span', { class: 'muted small', text: range.phrase }));
-    summary = `${series.length} check-ins. Latest: ${store.FACE_LABEL[last.v]}. ${tr.sr}${tr.text}${series.length >= TREND_MIN ? `, ${range.phrase}` : ''}.`;
+    summary = `${plural(series.length, 'check-in')}. Latest: ${store.FACE_LABEL[last.v]}. ${tr.sr}${tr.text}${series.length >= TREND_MIN ? `, ${range.phrase}` : ''}.`;
   } else {
     const d = deltaChip(first.v, last.v, kind === 'body' ? 'neutral' : 'trend', fmt);
     stat.append(h('span', { class: 'big', text: fmt(last.v) }), h('span', { class: 'unit', text: unitLabel }));
     if (series.length > 1) stat.append(d.node, h('span', { class: 'muted small', text: range.phrase }));
-    summary = `${series.length} entries. Latest ${fmt(last.v)} ${unitLabel}.` + (series.length > 1 ? ` ${d.dir === 'flat' ? 'No change' : `${d.dir === 'up' ? 'Up' : 'Down'} ${fmt(Math.abs(d.change))}${time ? '' : ` ${unitLabel}`}`} ${range.phrase}.` : '');
+    summary = `${plural(series.length, 'entry', 'entries')}. Latest ${fmt(last.v)} ${unitLabel}.` + (series.length > 1 ? ` ${d.dir === 'flat' ? 'No change' : `${d.dir === 'up' ? 'Up' : 'Down'} ${fmt(Math.abs(d.change))}${time ? '' : ` ${unitLabel}`}`} ${range.phrase}.` : '');
   }
   titleBox.append(stat);
   if (extra) titleBox.append(extra);
   const host = h('div');
   card.append(host);
   if (series.length === 1) card.append(h('p', { class: 'chart-note', text: 'Log one more entry to draw a trend line.' }));
-  card.append(dataTable(title, series, tableCols));
-  card._mount = () => charts.push(createChart(host, {
+  const describe = p => (detail ? detail(p) : format(p.v, p));
+  card.append(dataTable(title, series, [...tableCols, { label: 'Change', get: p => h('button', {
+    type: 'button', class: 'row-edit', 'data-entry': p.entry.id,
+    onclick: () => editEntry(p.entry, { coll, cardId: id, fromTable: true }),
+  }, 'Edit', h('span', { class: 'sr-only', text: ` entry from ${formatWhen(p.t)}` })) }]));
+  card._mount = () => charts.push(card._chart = createChart(host, {
+    onEdit: p => editPoint(p, { coll, cardId: id, describe }),
     title, color, series, summary, mood: kind === 'mood', time, format, tick, detail,
     smooth: (store.get().settings.lineStyle || 'smooth') === 'smooth',
     rangeStart: range.days ? Date.now() - range.days * DAY : null,
@@ -2006,7 +2111,7 @@ function strengthCard() {
     })),
   }, PENCIL(), 'Rename', h('span', { class: 'sr-only', text: ` ${ex.name}` }));
   return chartCard({
-    id: 'card-strength', title: ex.name, color: COLORS.strength, full, unitLabel: m.unit, kind: 'strength', action,
+    id: 'card-strength', coll: 'lifts', title: ex.name, color: COLORS.strength, full, unitLabel: m.unit, kind: 'strength', action,
     fmt, time: m.time,
     format: v => `${fmt(v)} ${m.unit}`,
     tick: v => (m.time ? clock(v) : num(v)),
@@ -2037,7 +2142,10 @@ function winCard(w, level, withActions) {
         toast(res === 'pinned' ? 'Pinned. It now leads Upticks on the Trends page.' : 'Unpinned.');
         requestAnimationFrame(() => document.querySelector(`#win-list [data-pin="${v.id}"]`)?.focus());
       },
-    }, w.pinned ? 'Unpin' : 'Pin to Upticks', h('span', { class: 'sr-only', text: `: ${v.headline}` })), h('button', {
+    }, w.pinned ? 'Unpin' : 'Pin to Upticks', h('span', { class: 'sr-only', text: `: ${v.headline}` })), v.source === 'me' ? h('button', {
+      type: 'button', class: 'btn btn-small', 'data-edit-win': v.id,
+      onclick: () => editEntry(w, { coll: 'wins', back: () => ($(`#win-list [data-edit-win="${v.id}"]`) || $('#h-win-list')).focus() }),
+    }, 'Edit', h('span', { class: 'sr-only', text: `: ${v.headline}` })) : null, h('button', {
       type: 'button', class: 'btn btn-small btn-danger',
       onclick: () => {
         const msg = v.source === 'me' ? `Delete this win? "${v.headline}"` : `Remove this win? "${v.headline}" It won't be added back.`;
@@ -2167,7 +2275,7 @@ function renderTrends() {
     const full = store.measureSeries(d.kind);
     if (!full.length) { bBox.append(emptyCard(d.title, `No ${d.title.toLowerCase()} entries yet.`, `Log ${d.title.toLowerCase()}`, '#f-body-h')); continue; }
     bBox.append(chartCard({
-      id: `card-${d.kind}`, title: d.title, color: d.color, full, unitLabel: d.unit, kind: 'body',
+      id: `card-${d.kind}`, coll: 'measures', title: d.title, color: d.color, full, unitLabel: d.unit, kind: 'body',
       format: v => `${num(v)} ${d.unit}`, tick: v => num(v),
       tableCols: [{ label: 'When', get: p => formatWhen(p.t) }, { label: `${d.title} (${d.unit})`, num: true, get: p => num(p.v) }],
     }));
@@ -2180,7 +2288,7 @@ function renderTrends() {
     const title = store.MOOD_LABEL[kind];
     if (!full.length) { fBox.append(emptyCard(title, `No ${title.toLowerCase()} check-ins yet. Tap a face on the Log tab.`, 'Check in', '#f-check-h')); continue; }
     fBox.append(chartCard({
-      id: `card-${kind}`, title, color: COLORS[kind], full, kind: 'mood',
+      id: `card-${kind}`, coll: 'moods', title, color: COLORS[kind], full, kind: 'mood',
       format: (v, p) => (p.n > 1 ? `Average ${v.toFixed(1)} of 3` : store.FACE_LABEL[Math.round(v)]),
       tableCols: [{ label: 'When', get: p => formatWhen(p.t) }, { label: 'Face', get: p => store.FACE_LABEL[p.v] }],
     }));
@@ -2265,21 +2373,15 @@ const faceSVG = v => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="14" cy="16" r="2.4" fill="currentColor"/><circle cx="26" cy="16" r="2.4" fill="currentColor"/><path d="${mouth}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`;
 };
 
-function renderSets() {
-  shownUnit = store.wUnit();
-  const box = $('#sets');
+// The boxes for each set, shared by the Log form and the Edit entry popup.
+function drawSetRows(box, list, mode, { changed = () => {}, removed }) {
+  const W = store.wUnit(), timed = mode === 'time';
   box.innerHTML = '';
-  const W = store.wUnit(), timed = setMode === 'time';
-  document.querySelectorAll('#set-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === setMode)));
-  $('#sets-hint').textContent = timed
-    ? 'For holds like planks, wall sits, and dead hangs. Enter how long you held each set. Leave weight at 0 if you used none.'
-    : 'Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.';
-  $('#one-rep').hidden = $('#one-rep-hint').hidden = timed;
-  sets.forEach((s, i) => {
+  list.forEach((s, i) => {
     const n = i + 1;
     const field = (label, f, attrs) => h('label', {}, h('span', {}, label, h('span', { class: 'sr-only', text: `, set ${n}` })),
-      h('input', { type: 'number', value: s[f], 'data-i': i, 'data-f': f, ...attrs }));
-    const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove set ${n}`, disabled: sets.length === 1, onclick: () => { sets.splice(i, 1); renderSets(); $('#add-set').focus(); } },
+      h('input', { type: 'number', value: s[f], 'data-f': f, oninput: e => { s[f] = e.target.value; changed(); }, ...attrs }));
+    const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove set ${n}`, disabled: list.length === 1, onclick: () => { list.splice(i, 1); removed(); } },
       h('span', { 'aria-hidden': 'true', text: '✕' }));
     const weight = field(`Weight (${W})`, 'weight', { inputmode: 'decimal', min: '0', step: 'any', placeholder: '0' });
     // Timed sets have three boxes, so the set number and remove button take a line of their own, first on screen and in reading order.
@@ -2289,12 +2391,25 @@ function renderSets() {
         ? [remove, field('Minutes', 'min', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), field('Seconds', 'sec', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), weight]
         : [field('Reps', 'reps', { inputmode: 'numeric', min: '1', step: '1' }), weight, remove]));
   });
+}
+// A saved session turned back into boxes. "kg" and "shown" let a weight nobody touched keep its exact saved value.
+const setsFromLift = l => l.sets.map(x => {
+  const shown = x.weight > 0 ? exact(store.toDisplayW(x.weight)) : '';
+  return { reps: x.reps ? String(x.reps) : '', min: x.secs >= 60 ? String(Math.floor(x.secs / 60)) : '', sec: x.secs ? String(x.secs % 60) : '', weight: shown, shown, kg: x.weight, unit: store.wUnit() };
+});
+
+function renderSets() {
+  shownUnit = store.wUnit();
+  const box = $('#sets');
+  const timed = setMode === 'time';
+  document.querySelectorAll('#set-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === setMode)));
+  $('#sets-hint').textContent = timed
+    ? 'For holds like planks, wall sits, and dead hangs. Enter how long you held each set. Leave weight at 0 if you used none.'
+    : 'Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.';
+  $('#one-rep').hidden = $('#one-rep-hint').hidden = timed;
+  drawSetRows(box, sets, setMode, { changed: liveStats, removed: () => { renderSets(); $('#add-set').focus(); } });
   liveStats();
 }
-$('#sets').addEventListener('input', e => {
-  const i = +e.target.dataset.i, f = e.target.dataset.f;
-  if (f) { sets[i][f] = e.target.value; liveStats(); }
-});
 $('#set-mode').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.dataset.mode === setMode) return;
@@ -2320,10 +2435,13 @@ $('#add-set').addEventListener('click', () => {
   $('#sets .set-row:last-child input').focus();
 });
 
-const parsedSets = () => sets.map(s => {
-  const weight = store.fromDisplayW(+s.weight || 0);
-  return setMode === 'time' ? { reps: 0, secs: Math.round((+s.min || 0) * 60 + (+s.sec || 0)), weight } : { reps: Math.round(+s.reps || 0), weight };
-}).filter(s => (setMode === 'time' ? s.secs : s.reps) > 0);
+const parseSets = (list, mode) => list.map(s => {
+  const untouched = s.kg != null && s.weight === s.shown && s.unit === store.wUnit();
+  const weight = untouched ? s.kg : store.fromDisplayW(+s.weight || 0);
+  return mode === 'time' ? { reps: 0, secs: Math.round((+s.min || 0) * 60 + (+s.sec || 0)), weight } : { reps: Math.round(+s.reps || 0), weight };
+}).filter(s => (mode === 'time' ? s.secs : s.reps) > 0);
+const parsedSets = () => parseSets(sets, setMode);
+const noSets = mode => (mode === 'time' ? 'Add a time to at least one set.' : 'Add reps to at least one set. If you held it instead, tap Time under Measure sets by.');
 function liveStats() {
   const ps = parsedSets();
   const box = $('#live-stats');
@@ -2358,6 +2476,9 @@ const setsSummary = (sets, W) => {
   return `${setWord}: ${sets.map(x => (x.weight > 0 ? `${x.reps} reps at ${num(store.toDisplayW(x.weight))}` : `${x.reps} reps`)).join(', ')} ${W}`;
 };
 
+// On phones and tablets the browser's own suggestions open as a menu that blocks typing until it is closed.
+// The pills under the box already offer the same names, so touch screens use only those.
+if (window.matchMedia('(pointer: coarse)').matches) $('#ex-name').removeAttribute('list');
 function renderExercisePicker() {
   const st = store.get();
   $('#ex-list').innerHTML = '';
@@ -2387,7 +2508,7 @@ function goNext() {
     if (last) {
       $('#ex-last').textContent = `Last time (${formatWhen(last.t, false)}): ${setsSummary(last.sets, store.wUnit())}. Your sets start from there; change anything that's different today.`;
       setMode = store.liftMode(last);
-      sets = last.sets.map(x => ({ reps: x.reps ? String(x.reps) : '', min: x.secs >= 60 ? String(Math.floor(x.secs / 60)) : '', sec: x.secs ? String(x.secs % 60) : '', weight: x.weight > 0 ? String(num(store.toDisplayW(x.weight))) : '' }));
+      sets = setsFromLift(last);
     } else {
       if (changed) { sets = [blankSet()]; setMode = soundsLikeHold(name) ? 'time' : 'reps'; }
       $('#ex-last').textContent = ex ? '' : `New exercise. It gets its own graph when you save. Its sets are measured by ${setMode} unless you change that below.`;
@@ -2399,6 +2520,7 @@ function goNext() {
   showLogRename(ex);
   $('#lift-step2').hidden = false;
   $('#ex-next-row').hidden = true;
+  $('#ex-cancel').hidden = true;
   renderExercisePicker();
   $('#sets input').focus();
 }
@@ -2407,6 +2529,7 @@ $('#ex-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prev
 $('#ex-name').addEventListener('input', () => {
   const v = $('#ex-name').value.trim().toLowerCase();
   if (!$('#lift-step2').hidden) $('#ex-next-row').hidden = v === confirmedEx.toLowerCase();
+  else $('#ex-cancel').hidden = !v; // once the sets are open, Cancel sits beside Save exercise instead
   if (v !== confirmedEx.toLowerCase()) $('#ex-rename-row').hidden = true;
   renderExercisePicker();
 });
@@ -2418,13 +2541,27 @@ function resetLiftForm() {
   confirmedEx = '';
   $('#ex-name').value = '';
   $('#ex-last').textContent = '';
+  $('#ex-err').textContent = $('#sets-err').textContent = '';
+  $('#ex-name').removeAttribute('aria-invalid');
+  $('#f-lift .rename-form')?.remove();
   $('#lift-step2').hidden = true;
   $('#ex-next-row').hidden = false;
+  $('#ex-cancel').hidden = true;
   $('#ex-rename-row').hidden = true;
   renderSets();
   renderExercisePicker();
   resetWhen();
 }
+
+// Cancel closes the exercise and clears the form. Focus goes to the heading, so a phone's keyboard stays closed.
+function cancelLift() {
+  resetLiftForm();
+  scrollBelowBar($('#f-lift'));
+  $('#f-lift-h').focus({ preventScroll: true });
+  toast('Canceled. Nothing was saved.');
+}
+$('#lift-cancel').addEventListener('click', cancelLift);
+$('#ex-cancel').addEventListener('click', cancelLift);
 
 $('#f-lift').addEventListener('submit', e => {
   e.preventDefault();
@@ -2432,7 +2569,7 @@ $('#f-lift').addEventListener('submit', e => {
   const name = $('#ex-name').value.trim();
   const ps = parsedSets();
   $('#sets-err').textContent = '';
-  if (!ps.length) { $('#sets-err').textContent = setMode === 'time' ? 'Add a time to at least one set.' : 'Add reps to at least one set. If you held it instead, tap Time under Measure sets by.'; $('#sets input').focus(); return; }
+  if (!ps.length) { $('#sets-err').textContent = noSets(setMode); $('#sets input').focus(); return; }
   const t = new Date($('#lift-when').value).getTime() || Date.now();
   const ex = store.addLift(name, t, ps);
   const saved = setMode; // reps and time have separate graphs, so count only this one's sessions
@@ -2457,6 +2594,16 @@ $('#f-body').addEventListener('submit', e => {
 });
 
 /* ---------- log view: check-in ---------- */
+function facePicker(name, chosen) {
+  const faces = h('div', { class: 'faces' });
+  for (const [v, cls] of [[1, 'f-rough'], [2, 'f-okay'], [3, 'f-good']]) { // negative to positive, left to right
+    const span = h('span');
+    span.innerHTML = faceSVG(v);
+    span.append(store.FACE_LABEL[v]);
+    faces.append(h('label', { class: `face ${cls}` }, h('input', { type: 'radio', name, value: v, checked: v === chosen }), span));
+  }
+  return faces;
+}
 function renderMoodRows() {
   const box = $('#mood-rows');
   const hints = { overall: 'How are you doing in general?', sleep: 'How did you sleep?', energy: 'How is your energy?', nutrition: 'How do you feel about how you ate?' };
@@ -2464,14 +2611,7 @@ function renderMoodRows() {
     const fs = h('fieldset', { class: 'mood-row', 'aria-describedby': `hint-${kind}` },
       h('legend', { text: store.MOOD_LABEL[kind] }),
       h('p', { class: 'field-hint', id: `hint-${kind}`, text: hints[kind] }));
-    const faces = h('div', { class: 'faces' });
-    for (const [v, cls] of [[1, 'f-rough'], [2, 'f-okay'], [3, 'f-good']]) { // negative to positive, left to right
-      const span = h('span');
-      span.innerHTML = faceSVG(v);
-      span.append(store.FACE_LABEL[v]);
-      faces.append(h('label', { class: `face ${cls}` }, h('input', { type: 'radio', name: `m-${kind}`, value: v }), span));
-    }
-    fs.append(faces);
+    fs.append(facePicker(`m-${kind}`));
     box.append(fs);
   }
 }
@@ -2668,6 +2808,163 @@ function showLogRename(ex) {
       $('#ex-rename').focus();
     }));
   };
+}
+
+/* ---------- editing an entry from its dot on a graph, or from the graph's table ---------- */
+const editDialog = $('#edit-dialog');
+let afterEdit = null; // runs when the dialog closes, to put focus back where the person was
+const openEdit = title => {
+  const body = $('#edit-body');
+  body.replaceChildren(h('h2', { id: 'edit-title', tabindex: '-1', text: title }));
+  return body;
+};
+const showEdit = () => { if (!editDialog.open) editDialog.showModal(); editDialog.scrollTop = 0; $('#edit-title').focus(); };
+editDialog.addEventListener('close', () => { const fn = afterEdit; afterEdit = null; $('#edit-body').replaceChildren(); if (fn) fn(); });
+
+// Where focus goes afterward: the same dot, or the same row of the table when the edit began there.
+function backTo(cardId, entryId, fromTable) {
+  const card = document.getElementById(cardId);
+  if (!card) { $('#h-trends').focus({ preventScroll: true }); return; } // the last entry was deleted, so its graph is gone
+  const table = card.querySelector('details.table');
+  if (fromTable && table) {
+    table.open = true;
+    (table.querySelector(`[data-entry="${entryId}"]`) || table.querySelector('summary')).focus();
+  } else if (card._chart) card._chart.select(entryId);
+  else card.querySelector('h3')?.focus();
+}
+
+// A dot can stand for several entries when a long range is averaged by day, week, or month.
+function editPoint(point, ctx) {
+  const items = itemsOf(point);
+  if (items.length === 1) { editEntry(items[0].entry, ctx); return; }
+  const body = openEdit('Which entry?');
+  body.append(
+    h('p', { class: 'muted', text: `This point is the average of ${items.length} entries. Pick the one you want to edit or delete.` }),
+    h('ul', { class: 'pick-list' }, items.slice().sort((a, b) => b.t - a.t).map(p => h('li', {},
+      h('button', { type: 'button', class: 'pick', onclick: () => editEntry(p.entry, ctx) },
+        h('span', { text: ctx.describe(p) }), ' ', h('span', { class: 'meta', text: formatWhen(p.t) }))))),
+    h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn', onclick: () => editDialog.close() }, 'Cancel')));
+  afterEdit = () => backTo(ctx.cardId, items[0].entry.id, ctx.fromTable);
+  showEdit();
+}
+
+function editEntry(entry, ctx) {
+  const st = store.get();
+  const { coll } = ctx;
+  const body = openEdit(coll === 'wins' ? 'Edit win' : 'Edit entry');
+  const form = h('form', { class: 'stack', novalidate: true, 'aria-labelledby': 'edit-title' });
+  const whenWas = localTime(entry.t);
+  const when = h('input', { type: 'datetime-local', id: 'ed-when', value: whenWas, required: true, 'aria-describedby': 'ed-err' });
+  const err = h('p', { class: 'error', id: 'ed-err', 'aria-live': 'polite' });
+  const fail = (msg, input) => { err.textContent = msg; input?.setAttribute('aria-invalid', 'true'); input?.focus(); };
+  let what, save;
+
+  if (coll === 'lifts') {
+    const ex = st.exercises.find(e => e.id === entry.exerciseId);
+    what = `${ex.name}: ${setsSummary(entry.sets, store.wUnit())}`;
+    const list = setsFromLift(entry);
+    let mode = store.liftMode(entry);
+    const NEW = '__new';
+    const pick = h('select', { id: 'ed-ex', onchange: () => { nameField.hidden = pick.value !== NEW; if (pick.value === NEW) name.focus(); } },
+      st.exercises.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
+        .map(e => h('option', { value: e.id, selected: e.id === ex.id }, e.name)),
+      h('option', { value: NEW }, 'A new exercise\u2026'));
+    const name = h('input', { type: 'text', id: 'ed-name', maxlength: '60', autocomplete: 'off', autocorrect: 'off', 'aria-describedby': 'ed-err' });
+    const nameField = h('div', { class: 'field' }, h('label', { for: 'ed-name', text: 'New exercise name' }), name);
+    nameField.hidden = true;
+    const rows = h('div', { class: 'sets' });
+    const modeBtns = [['reps', 'Reps'], ['time', 'Time']].map(([k, label]) => h('button', { type: 'button', 'data-mode': k, onclick: () => { mode = k; err.textContent = ''; draw(); } }, label));
+    const add = h('button', { type: 'button', class: 'btn btn-small', onclick: () => { list.push({ ...list[list.length - 1] }); draw(); rows.querySelector('.set-row:last-child input').focus(); } }, 'Add set');
+    const draw = () => {
+      modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      drawSetRows(rows, list, mode, { removed: () => { draw(); add.focus(); } });
+    };
+    draw();
+    form.append(
+      h('div', { class: 'field' }, h('label', { for: 'ed-ex', text: 'Exercise' }), pick), nameField,
+      h('div', { class: 'field' }, h('span', { class: 'field-name', id: 'ed-mode-l', text: 'Measure sets by' }),
+        h('div', { class: 'seg set-mode', role: 'group', 'aria-labelledby': 'ed-mode-l' }, modeBtns)),
+      h('fieldset', {}, h('legend', { text: 'Sets' }), rows, h('div', { class: 'btn-row', style: 'margin-top:.6rem' }, add)));
+    save = t => {
+      const isNew = pick.value === NEW;
+      if (isNew && !name.value.trim()) return fail('Name the new exercise.', name);
+      const parsed = parseSets(list, mode);
+      if (!parsed.length) return fail(noSets(mode), rows.querySelector('input'));
+      const to = store.updateLift(entry.id, { name: isNew ? name.value : st.exercises.find(e => e.id === pick.value).name, t, sets: parsed });
+      // Show the graph the entry is on now, which can be another exercise or the other way of measuring.
+      selectedEx = to.id;
+      const isMode = m => store.TIME_METRICS.includes(m) === (mode === 'time');
+      if (!liftMetric[to.id] || !isMode(liftMetric[to.id])) liftMetric[to.id] = store.metricsFor(to.id).find(isMode);
+      renderTrends();
+      return to.id === ex.id ? 'Changes saved.' : `Changes saved. This entry is now under ${to.name}.`;
+    };
+  } else if (coll === 'measures') {
+    const weight = entry.kind === 'weight';
+    const label = weight ? 'Body weight' : 'Waistline', unit = weight ? store.wUnit() : store.lUnit();
+    const was = exact(weight ? store.toDisplayW(entry.value) : store.toDisplayL(entry.value));
+    what = `${label}: ${was} ${unit}`;
+    const val = h('input', { type: 'number', id: 'ed-val', inputmode: 'decimal', min: '0', step: 'any', value: was, 'aria-describedby': 'ed-err' });
+    form.append(h('div', { class: 'field' }, h('label', { for: 'ed-val', text: `${label} (${unit})` }), val));
+    save = t => {
+      const v = parseFloat(val.value);
+      if (!(v > 0)) return fail(`Enter a number for your ${label.toLowerCase()}.`, val);
+      const value = val.value === was ? entry.value : weight ? store.fromDisplayW(v) : store.fromDisplayL(v);
+      return saveWith(t, { value });
+    };
+  } else if (coll === 'wins') {
+    what = `"${entry.text}"`;
+    const text = h('textarea', { id: 'ed-win', rows: '3', maxlength: '200', 'aria-describedby': 'ed-err' });
+    text.value = entry.text;
+    form.append(h('div', { class: 'field' }, h('label', { for: 'ed-win', text: 'What went well?' }), text));
+    save = t => {
+      if (!text.value.trim()) return fail('Write your win first.', text);
+      store.updateWin(entry.id, { text: text.value, t });
+      return t < Date.now() - 365 * DAY && !entry.pinned ? 'Changes saved. This page lists the last 12 months, so this win is no longer shown.' : 'Changes saved.';
+    };
+  } else {
+    what = `${store.MOOD_LABEL[entry.kind]}: ${store.FACE_LABEL[entry.value]}`;
+    form.append(h('fieldset', { class: 'mood-row' }, h('legend', { text: store.MOOD_LABEL[entry.kind] }), facePicker('ed-face', entry.value)));
+    save = t => saveWith(t, { value: +form.querySelector('input[name="ed-face"]:checked').value });
+  }
+
+  // Measurements and faces saved together share one date. When it was wrong, it was usually wrong for all of them.
+  const labelOf = x => (coll === 'moods' ? store.MOOD_LABEL[x.kind] : x.kind === 'weight' ? 'Body weight' : 'Waistline');
+  const same = coll === 'lifts' || coll === 'wins' ? [] : st[coll].filter(x => x.t === entry.t && x.kind !== entry.kind);
+  const together = same.length ? h('input', { type: 'checkbox', id: 'ed-same', checked: true }) : null;
+  function saveWith(t, patch) {
+    const ids = together && together.checked && t !== entry.t ? same.map(x => x.id) : [];
+    store.updateEntries(coll, [entry.id, ...ids], x => (x.id === entry.id ? { ...patch, t } : { t }));
+    return 'Changes saved.';
+  }
+  form.append(h('div', { class: 'field' }, h('label', { for: 'ed-when', text: 'When' }), when));
+  if (together) {
+    const names = new Intl.ListFormat('en-US', { type: 'conjunction' }).format(same.map(labelOf));
+    form.append(h('div', { class: 'check-row' }, together, h('label', { for: 'ed-same', text: `Use this date and time for ${names} too (saved together)` })));
+  }
+  form.append(err, h('div', { class: 'btn-row' },
+    h('button', { type: 'submit', class: 'btn btn-primary' }, 'Save changes'),
+    h('button', { type: 'button', class: 'btn', onclick: () => editDialog.close() }, 'Cancel'),
+    h('button', { type: 'button', class: 'btn btn-danger edit-delete', onclick: () => {
+      if (!confirm(`Delete this ${coll === 'wins' ? 'win' : 'entry'}? ${what}, ${formatWhen(entry.t)}. This cannot be undone.`)) return;
+      if (coll === 'wins') store.removeWin(entry.id); else store.removeEntry(coll, entry.id);
+      editDialog.close();
+      toast(coll === 'wins' ? 'Win deleted.' : 'Entry deleted.');
+    } }, 'Delete')));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    err.textContent = '';
+    form.querySelectorAll('[aria-invalid]').forEach(n => n.removeAttribute('aria-invalid'));
+    // The box holds whole minutes, so an unchanged date keeps its exact original time.
+    const t = when.value === whenWas ? entry.t : new Date(when.value).getTime();
+    if (!t) { fail('Enter a date and time.', when); return; }
+    const msg = save(t);
+    if (!msg) return;
+    editDialog.close();
+    toast(coll !== 'wins' && range.days && t < Date.now() - range.days * DAY ? `${msg} It is older than the time range shown, so tap All to see it.` : msg);
+  });
+  body.append(form);
+  afterEdit = ctx.back || (() => backTo(ctx.cardId, entry.id, ctx.fromTable));
+  showEdit();
 }
 
 /* ---------- PRs page ---------- */
