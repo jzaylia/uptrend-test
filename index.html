@@ -192,6 +192,9 @@ input::-webkit-calendar-picker-indicator { filter: invert(1); }
 .delta.flat, .delta.neutral { color: var(--fog); }
 .notice { border-color: var(--ember); margin-bottom: 1.5rem; }
 .notice strong { color: var(--ember); }
+.get-app { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; border-color: var(--volt); }
+.get-app > div { flex: 1 1 260px; }
+.get-app p + p { margin-top: .3rem; }
 .empty { border-style: dashed; border-color: var(--edge); display: grid; gap: .75rem; justify-items: start; }
 
 details.table { margin-top: .5rem; }
@@ -423,6 +426,16 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
           <div class="seg" role="group" aria-label="Line style" id="linestyle"></div>
         </div>
       </div>
+
+      <!-- web-only:start (build-www.mjs leaves this out of the phone apps) -->
+      <aside class="card get-app" aria-label="Uptrend for iPhone">
+        <div>
+          <p><strong>Uptrend is now a free iPhone app.</strong></p>
+          <p class="muted small">To bring over what you've logged here, download a backup in <a href="#settings">Settings</a> and restore it in the app.</p>
+        </div>
+        <a class="btn btn-primary" href="https://apps.apple.com/us/app/id6849772389">Download on the App Store</a>
+      </aside>
+      <!-- web-only:end -->
 
       <section class="section" aria-labelledby="h-wins-recent" style="--accent: var(--volt)">
         <h2 id="h-wins-recent"><button type="button" class="sec-toggle" data-collapse="upticks" aria-expanded="true" aria-controls="upticks-body">Upticks<span class="chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" focusable="false"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h2>
@@ -741,6 +754,9 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
       <a href="privacy.html">Privacy policy</a>
       <a href="terms.html">Terms of use</a>
       <a href="support.html">Help and support</a>
+      <!-- web-only:start -->
+      <a href="https://apps.apple.com/us/app/id6849772389">Uptrend for iPhone</a>
+      <!-- web-only:end -->
     </nav>
   </footer>
 
