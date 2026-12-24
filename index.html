@@ -153,11 +153,12 @@ main { max-width: 1180px; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.5rem) c
 .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 
 .seg { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--graphite); border: 1px solid var(--line); border-radius: 999px; }
+.chart-card .seg { border-radius: 23px; } /* the same pill on one row, and still tidy when the buttons wrap to two */
 .seg button { min-height: 36px; min-width: 44px; padding: 0 .8rem; border: 0; border-radius: 999px; background: transparent; color: var(--bone); font: 600 var(--fs-xs)/1 var(--font-data); cursor: pointer; }
 .seg button:hover { background: var(--slab); }
 .seg button[aria-pressed="true"] { background: var(--bone); color: var(--void); }
 
-label, legend { font-weight: 600; }
+label, legend, .field-name { font-weight: 600; }
 .field { display: grid; gap: .4rem; }
 .field-hint { color: var(--fog); font-size: var(--fs-xs); font-weight: 400; }
 input[type="text"], input[type="email"], input[type="time"], input[type="number"], input[type="datetime-local"], select, textarea {
@@ -264,6 +265,12 @@ form.card > h2::before { content: ""; width: 10px; height: 10px; border-radius: 
 .set-row { display: grid; grid-template-columns: 4.5rem 1fr 1fr 44px; gap: .5rem; align-items: end; }
 .set-row .set-n { font: 600 var(--fs-xs)/44px var(--font-data); color: var(--fog); }
 .set-row label { font-size: var(--fs-xs); color: var(--fog); font-weight: 500; display: grid; gap: .25rem; }
+.set-row.timed { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: .5rem; }
+.set-row.timed .set-n { grid-column: 1 / 3; }
+.set-row.timed .icon-btn { justify-self: end; }
+#set-mode { justify-self: start; }
+#set-mode button { min-height: 44px; padding: 0 1.25rem; }
+#mode-note:empty { display: none; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1.5px solid var(--edge); background: transparent; color: var(--bone); cursor: pointer; }
 .icon-btn:hover { border-color: var(--flare); color: var(--flare); }
 .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -299,6 +306,7 @@ footer { max-width: 1180px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5re
 
 @media (max-width: 560px) {
   .set-row { grid-template-columns: 3.2rem 1fr 1fr 44px; }
+  .set-row.timed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .topbar { justify-content: center; }
   /* On phones the logo gets its own row; the friends button sits in that row's right corner. */
   .friends-btn { position: absolute; top: calc(.75rem + 17px - 22px); right: clamp(1rem, 4vw, 2.5rem); } /* centered on the 34px logo */
@@ -522,6 +530,14 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
             <button class="btn btn-small" type="button" id="ex-rename"></button>
           </div>
           <div class="stack" id="lift-step2" hidden>
+            <div class="field">
+              <span class="field-name" id="set-mode-l">Measure sets by</span>
+              <div class="seg" id="set-mode" role="group" aria-labelledby="set-mode-l">
+                <button type="button" data-mode="reps" aria-pressed="true">Reps</button>
+                <button type="button" data-mode="time" aria-pressed="false">Time</button>
+              </div>
+              <p class="field-hint" id="mode-note" aria-live="polite"></p>
+            </div>
             <fieldset>
               <legend>Sets for <span id="sets-ex">this exercise</span></legend>
               <p class="field-hint" id="sets-hint">Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.</p>
@@ -608,7 +624,7 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
         </div>
       </div>
       <div class="pr-grid" id="pr-list"></div>
-      <p class="muted small" style="margin-top:1.25rem">For exercises with weight, your PR is your highest estimated max: the most you could likely lift once, worked out from your best set. For exercises without weight, like pull-ups, it is the most total reps in one session. Your 1-rep max is tracked on its own: the heaviest weight you have lifted in a set of exactly 1 rep.</p>
+      <p class="muted small" style="margin-top:1.25rem">For exercises with weight, your PR is your highest estimated max: the most you could likely lift once, worked out from your best set. For exercises without weight, like pull-ups, it is the most total reps in one session. For holds logged by time, like planks, it is your longest hold in a single set, and your heaviest hold if you add weight. Your 1-rep max is tracked on its own: the heaviest weight you have lifted in a set of exactly 1 rep.</p>
     </section>
 
     <!-- ================= WINS ================= -->
@@ -726,11 +742,14 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
 
       <section class="section card" aria-labelledby="h-how">
         <h2 id="h-how">How strength is calculated</h2>
-        <p style="margin-top:.75rem">Each workout gets two numbers, and every strength chart can switch between them.</p>
+        <p style="margin-top:.75rem">Exercises logged with weight get two numbers, and holds logged by time get two or three. Their charts can switch between them.</p>
         <ul>
           <li><strong>Estimated max</strong> is the most you could likely lift once, worked out from your best set with the Epley formula: weight × (1 + reps ÷ 30). More weight or more reps at the same weight both push it up.</li>
           <li><strong>Volume</strong> is reps × weight, added up across every set. More sets push it up.</li>
           <li>Moves logged with no weight, like pull-ups, chart total reps across all sets.</li>
+          <li><strong>Longest hold</strong> is the most time you held in a single set. It is the PR for exercises logged by time, like planks and wall sits.</li>
+          <li><strong>Total time</strong> is your time under tension: every hold in the workout, added up.</li>
+          <li><strong>Heaviest hold</strong> is the most weight you held in any set, however long you held it. It shows up once you log a hold with weight, and it gets its own PR.</li>
           <li><strong>1-rep max</strong> is not estimated. It is the heaviest weight you have actually lifted in a set of exactly 1 rep, and the PRs page keeps it as its own record.</li>
         </ul>
       </section>
@@ -939,6 +958,7 @@ const blank = () => ({
   settings: { weightUnit: 'lb', lengthUnit: 'in', name: '', email: '' },
   exercises: [],   // {id, name, createdAt}
   lifts: [],       // {id, exerciseId, t, sets:[{reps, weight}]}  weight in kg
+                   // or, for holds: sets:[{reps:0, secs, weight}]  secs = how long the set was held
   measures: [],    // {id, kind:'weight'|'waist', t, value}         kg or cm
   moods: [],       // {id, kind, t, value:1|2|3}
   hype: { recent: [] },
@@ -994,11 +1014,13 @@ function setSettings(patch, notify = true) { state.settings = { ...state.setting
    - Estimated one-rep max (Epley formula): for every set, weight x (1 + reps / 30); the session keeps its best set.
      This rewards both heavier weight and more reps at the same weight.
    - Volume: the sum of reps x weight across all sets. This rewards more sets.
-   Bodyweight exercises (no weight entered) use total reps instead. */
+   Bodyweight exercises (no weight entered) use total reps instead.
+   Holds (planks, wall sits) are logged by time. Their two numbers are the longest single hold
+   and the total time under tension across all sets. Holds with weight add a third: the heaviest hold. */
 const epley = (w, r) => (r <= 0 || w <= 0 ? 0 : r === 1 ? w : w * (1 + r / 30));
 function sessionStats(sets) {
-  const valid = sets.filter(s => s.reps > 0);
-  const weighted = valid.some(s => s.weight > 0);
+  const valid = sets.filter(s => s.reps > 0 || s.secs > 0);
+  const weighted = valid.some(s => s.reps > 0 && s.weight > 0);
   return {
     weighted,
     sets: valid.length,
@@ -1006,7 +1028,24 @@ function sessionStats(sets) {
     e1rm: Math.max(0, ...valid.map(s => epley(s.weight, s.reps))),
     volume: valid.reduce((a, s) => a + s.reps * s.weight, 0),
     topWeight: Math.max(0, ...valid.map(s => s.weight)),
+    load: Math.max(0, ...valid.map(s => (s.secs > 0 ? s.weight : 0))),
+    hold: Math.max(0, ...valid.map(s => s.secs || 0)),
+    time: valid.reduce((a, s) => a + (s.secs || 0), 0),
   };
+}
+// Each session is logged by reps or by time. An exercise can have both; the newest session's way comes first.
+const liftMode = l => (l.sets.some(s => s.secs > 0) ? 'time' : 'reps');
+function exerciseModes(id) {
+  return [...new Set(state.lifts.filter(l => l.exerciseId === id).sort((a, b) => b.t - a.t).map(liftMode))];
+}
+const holdsHaveWeight = id => state.lifts.some(l => l.exerciseId === id && sessionStats(l.sets).load > 0);
+const TIME_METRICS = ['hold', 'time', 'load'];
+// The measures an exercise can be charted by. The first one is the default.
+const metricsFor = id => exerciseModes(id).flatMap(m => (m === 'time' ? ['hold', 'time', ...(holdsHaveWeight(id) ? ['load'] : [])] : exerciseIsWeighted(id) ? ['e1rm', 'volume'] : ['reps']));
+// Seconds in words: "45 sec", "1 min 30 sec", "1 hr 5 min".
+function fmtTime(secs) {
+  const s = Math.round(secs), hr = Math.floor(s / 3600), min = Math.floor((s % 3600) / 60), sec = s % 60;
+  return [hr && `${hr} hr`, min && `${min} min`, (sec || !s) && `${sec} sec`].filter(Boolean).join(' ');
 }
 const exerciseIsWeighted = id => state.lifts.some(l => l.exerciseId === id && sessionStats(l.sets).weighted);
 
@@ -1080,20 +1119,24 @@ function rememberHype(keys) { state.hype.recent = [...keys, ...state.hype.recent
 /* ---------- personal records ----------
    The same rule the wins use: for exercises with weight, a PR is the highest estimated max
    (best set, Epley); for exercises without weight, the most total reps in one session.
+   Sessions logged by time have their own PRs: the longest single hold ('time') and, when the holds
+   have weight, the heaviest hold ('load').
    The first session sets the first PR; each later session that beats it sets a new one. */
-function prHistory(exId) {
-  const weighted = exerciseIsWeighted(exId);
+function prHistory(exId, kind = 'reps') {
+  const timed = kind === 'time', load = kind === 'load';
+  const weighted = kind === 'reps' && exerciseIsWeighted(exId);
   const list = [];
   let best = 0;
-  for (const l of state.lifts.filter(x => x.exerciseId === exId).sort((a, b) => a.t - b.t)) {
+  for (const l of state.lifts.filter(x => x.exerciseId === exId && (liftMode(x) === 'time') === (timed || load)).sort((a, b) => a.t - b.t)) {
     const s = sessionStats(l.sets);
-    const v = weighted ? s.e1rm : s.reps;
-    if (v <= 0 || v <= best * 1.001) continue;
-    const bestSet = weighted ? l.sets.reduce((a, x) => (epley(x.weight, x.reps) > epley(a.weight, a.reps) ? x : a)) : null;
+    const v = timed ? s.hold : load ? s.load : weighted ? s.e1rm : s.reps;
+    if (v <= 0 || v <= best * (timed ? 1 : 1.001)) continue;
+    const bestSet = weighted ? l.sets.reduce((a, x) => (epley(x.weight, x.reps) > epley(a.weight, a.reps) ? x : a))
+      : load ? l.sets.filter(x => x.weight === s.load).reduce((a, x) => (x.secs > a.secs ? x : a)) : null;
     list.push({ t: l.t, v, gain: best ? v - best : 0, entry: l, bestSet });
     best = v;
   }
-  return { weighted, list };
+  return { timed, load, weighted, list };
 }
 
 // Tested 1-rep max, kept apart from the estimated max: the heaviest weight lifted in a set of exactly 1 rep.
@@ -1112,13 +1155,16 @@ function oneRepHistory(exId) {
 
 /* ---------- series for charts ---------- */
 function liftSeries(exId, metric) {
-  return state.lifts.filter(l => l.exerciseId === exId).sort((a, b) => a.t - b.t).map(l => {
+  const timed = TIME_METRICS.includes(metric);
+  return state.lifts.filter(l => l.exerciseId === exId && (liftMode(l) === 'time') === timed).sort((a, b) => a.t - b.t).map(l => {
     const s = sessionStats(l.sets);
     let v;
-    if (!s.weighted) v = s.reps;
+    if (metric === 'load') v = toDisplayW(s.load);
+    else if (timed) v = s[metric];
+    else if (!s.weighted) v = s.reps;
     else v = toDisplayW(metric === 'volume' ? s.volume : s.e1rm);
     return { t: l.t, v, entry: l, stats: s };
-  });
+  }).filter(p => metric !== 'load' || p.v > 0);
 }
 const measureSeries = kind => state.measures.filter(m => m.kind === kind).sort((a, b) => a.t - b.t)
   .map(m => ({ t: m.t, v: kind === 'weight' ? toDisplayW(m.value) : toDisplayL(m.value) }));
@@ -1143,12 +1189,13 @@ function loadSample() {
   const day = 864e5, now = Date.now(), start = now - 120 * day;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const mk = (name) => { const e = { id: uid(), name, createdAt: start }; s.exercises.push(e); return e; };
-  const bench = mk('Bench Press'), squat = mk('Back Squat'), pull = mk('Pull-ups');
+  const bench = mk('Bench Press'), squat = mk('Back Squat'), pull = mk('Pull-ups'), plank = mk('Plank');
   for (let i = 0, t = start; t < now; i++, t += rnd(2.5, 4.5) * day) {
     const p = (t - start) / (now - start);
     const bw = 60 + 12 * p + rnd(-2, 2), sw = 85 + 20 * p + rnd(-3, 3);
     s.lifts.push({ id: uid(), exerciseId: bench.id, t, sets: [5, 5, 5].map(r => ({ reps: r, weight: Math.round(bw) })) });
     s.lifts.push({ id: uid(), exerciseId: squat.id, t: t + 36e5, sets: [5, 5, 4].map(r => ({ reps: r, weight: Math.round(sw) })) });
+    if (i % 2 === 1) s.lifts.push({ id: uid(), exerciseId: plank.id, t: t + 18e5, sets: [0, 1, 2].map(k => ({ reps: 0, secs: Math.round((45 + 50 * p - 8 * k + rnd(-5, 5)) / 5) * 5, weight: 0 })) });
     if (i % 2 === 0) s.lifts.push({ id: uid(), exerciseId: pull.id, t: t + 72e5, sets: [0, 1, 2].map(k => ({ reps: Math.max(3, Math.round(6 + 5 * p - k + rnd(-1, 1))), weight: 0 })) });
   }
   for (let t = start; t < now; t += rnd(3, 8) * day) {
@@ -1168,7 +1215,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
+return { setSettings, sessionStats, exerciseModes, fmtTime, ensureExercise, addLift, addMeasure, addMoods, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, liftMode, TIME_METRICS, metricsFor, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1218,6 +1265,10 @@ function niceStep(span, target = 4) {
   const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
 }
+
+// The same idea for durations in seconds, so the labels land on 0:30 and 1:00 instead of 0:50 and 1:40.
+const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const timeStep = (span, target = 4) => TIME_STEPS.find(s => span / s <= target + 1) || niceStep(span / 3600, target) * 3600;
 
 // Merge identical timestamps, then average into days, weeks, or months when a range is crowded.
 function prepare(points, maxPoints = 90) {
@@ -1307,7 +1358,7 @@ function createChart(host, opts) {
       const vs = pts.map(p => p.v);
       let lo = Math.min(...vs), hi = Math.max(...vs);
       if (hi - lo < 1e-9) { const pad = Math.max(1, Math.abs(hi) * 0.05); lo -= pad; hi += pad; }
-      const step = niceStep(hi - lo);
+      const step = cfg.time ? timeStep(hi - lo) : niceStep(hi - lo);
       y0 = Math.floor(lo / step) * step; y1 = Math.ceil(hi / step) * step;
       if (y1 - lo < step * 0.15) y1 += step;
       if (hi - y0 < step * 0.15) y0 -= step;
@@ -1476,11 +1527,11 @@ const BODY = {
     s => `${s.good} of your last ${s.n} ${s.label} check-ins were happy faces, compared with ${s.goodPrior} of the ${s.n} before.`,
   ],
   pr: [
-    s => (s.weighted ? `Your estimated max on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : `You hit ${s.val} total reps on ${s.ex}, ${s.gain} more than your previous best.`),
-    s => (s.weighted ? `${s.ex} topped out at an estimated ${s.val}, beating your old best by ${s.gain}.` : `${s.val} reps on ${s.ex} in one session, beating your old best by ${s.gain}.`),
+    s => (s.load ? `Your heaviest hold on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : s.timed ? `Your longest hold on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : s.weighted ? `Your estimated max on ${s.ex} reached ${s.val}, ${s.gain} above your previous best.` : `You hit ${s.val} total reps on ${s.ex}, ${s.gain} more than your previous best.`),
+    s => (s.load ? `You held ${s.val} on ${s.ex}, beating your old best by ${s.gain}.` : s.timed ? `${s.ex} went to a ${s.val} hold, beating your old best by ${s.gain}.` : s.weighted ? `${s.ex} topped out at an estimated ${s.val}, beating your old best by ${s.gain}.` : `${s.val} reps on ${s.ex} in one session, beating your old best by ${s.gain}.`),
   ],
   trend: [
-    s => (s.weighted ? `Your estimated max on ${s.ex} reached ${s.pct}% above your first logged session.` : `Your total reps on ${s.ex} reached ${s.pct}% above your first logged session.`),
+    s => (s.timed ? `Your longest hold on ${s.ex} reached ${s.pct}% above your first logged session.` : s.weighted ? `Your estimated max on ${s.ex} reached ${s.pct}% above your first logged session.` : `Your total reps on ${s.ex} reached ${s.pct}% above your first logged session.`),
     s => `${s.sessions} sessions of ${s.ex} in, and the line sat ${s.pct}% higher than where it started.`,
   ],
   streak: [
@@ -1508,10 +1559,13 @@ const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
 
 function strengthCandidates(st) {
   const out = [];
-  for (const ex of st.exercises) {
-    const weighted = store.exerciseIsWeighted(ex.id);
-    const sessions = st.lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => a.t - b.t)
-      .map(l => { const s = store.sessionStats(l.sets); return { l, v: weighted ? s.e1rm : s.reps }; })
+  // An exercise logged both by reps and by time is checked once for each, so seconds never compete with reps.
+  for (const [ex, mode] of st.exercises.flatMap(e => store.exerciseModes(e.id).map(m => [e, m]))) {
+    const timed = mode === 'time';
+    const weighted = !timed && store.exerciseIsWeighted(ex.id);
+    const kind = timed ? { timed, weighted } : { weighted };
+    const sessions = st.lifts.filter(l => l.exerciseId === ex.id && store.liftMode(l) === mode).sort((a, b) => a.t - b.t)
+      .map(l => { const s = store.sessionStats(l.sets); return { l, v: timed ? s.hold : weighted ? s.e1rm : s.reps }; })
       .filter(x => x.v > 0);
     if (sessions.length < 2) continue;
     const v0 = sessions[0].v;
@@ -1519,8 +1573,8 @@ function strengthCandidates(st) {
     const hit = new Set();
     sessions.forEach(({ l, v }, i) => {
       if (i === 0) return;
-      if (v > best * 1.001) {
-        out.push({ key: `pr:${l.id}`, t: l.t, type: 'pr', exId: ex.id, data: { weighted, val: v, gain: v - best } });
+      if (v > best * (timed ? 1 : 1.001)) {
+        out.push({ key: `pr:${l.id}`, t: l.t, type: 'pr', exId: ex.id, data: { ...kind, val: v, gain: v - best } });
         best = v;
       }
       const pct = ((v - v0) / v0) * 100;
@@ -1528,9 +1582,13 @@ function strengthCandidates(st) {
       if (crossed.length) {
         crossed.forEach(m => hit.add(m));
         const m = crossed[crossed.length - 1];
-        out.push({ key: `trend:${ex.id}:${m}`, t: l.t + 1, type: 'trend', exId: ex.id, data: { weighted, pct: Math.round(pct), sessions: i + 1 } });
+        out.push({ key: `trend:${ex.id}:${timed ? 'time:' : ''}${m}`, t: l.t + 1, type: 'trend', exId: ex.id, data: { ...kind, pct: Math.round(pct), sessions: i + 1 } });
       }
     });
+    // Holds with weight: a heavier hold is a personal best too, even when it was shorter.
+    if (timed) for (const p of store.prHistory(ex.id, 'load').list.slice(1)) {
+      out.push({ key: `load:${p.entry.id}`, t: p.t + 2, type: 'pr', exId: ex.id, data: { load: true, val: p.v, gain: p.gain } });
+    }
   }
   return out;
 }
@@ -1646,7 +1704,7 @@ function view(w) {
   const fw = kg => { const v = store.toDisplayW(kg); return `${v < 10 ? (Math.round(v * 10) / 10) : Math.round(v)} ${W}`; };
   const d = w.data;
   const s = { ...d, ex: ex ? ex.name : 'an exercise' };
-  if (w.type === 'pr') { s.val = d.weighted ? fw(d.val) : `${Math.round(d.val)}`; s.gain = d.weighted ? fw(d.gain) : `${Math.round(d.gain)}`; }
+  if (w.type === 'pr') { const f = d.timed ? store.fmtTime : d.weighted || d.load ? fw : n => `${Math.round(n)}`; s.val = f(d.val); s.gain = f(d.gain); }
   const { heads, bodies } = parts(w);
   const [hI, bI, cI] = w.pick;
   return {
@@ -1727,6 +1785,8 @@ const num = v => {
 };
 const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
 const pad = n => String(n).padStart(2, '0');
+// Short clock form for graph labels only: 0:45, 1:30, 1:05:00. Everywhere else, store.fmtTime writes the units out.
+const clock = v => { const s = Math.round(v), m = Math.floor(s / 60); return m < 60 ? `${m}:${pad(s % 60)}` : `${Math.floor(m / 60)}:${pad(m % 60)}:${pad(s % 60)}`; };
 const localNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 /* ---------- toast ---------- */
@@ -1794,7 +1854,7 @@ function renderLineStyle() {
 
 const inRange = s => (range.days ? s.filter(p => p.t >= Date.now() - range.days * DAY) : s);
 
-function deltaChip(first, last, kind) {
+function deltaChip(first, last, kind, fmt = num) {
   const change = last - first;
   const pct = first ? (change / Math.abs(first)) * 100 : 0;
   const dir = Math.abs(change) < 1e-9 ? 'flat' : change > 0 ? 'up' : 'down';
@@ -1806,7 +1866,7 @@ function deltaChip(first, last, kind) {
     node: h('span', { class: `delta ${cls}` },
       h('span', { 'aria-hidden': 'true', text: `${arrow} ` }),
       h('span', { class: 'sr-only', text: `${words} ` }),
-      dir === 'flat' ? 'No change' : `${signed(change)} (${signed(pct)}%)`),
+      dir === 'flat' ? 'No change' : `${change > 0 ? '+' : '−'}${fmt(Math.abs(change))} (${signed(pct)}%)`),
   };
 }
 
@@ -1850,7 +1910,7 @@ function emptyCard(title, msg, linkText, href) {
     h('a', { class: 'btn btn-small', href }, linkText));
 }
 
-function chartCard({ id, title, color, full, unitLabel, kind, format, tick, detail, toggle, tableCols, extra, action }) {
+function chartCard({ id, title, color, full, unitLabel, kind, fmt = num, format, tick, time, detail, toggle, tableCols, extra, action }) {
   const series = inRange(full);
   const card = h('article', { class: 'card chart-card', id });
   const head = h('header');
@@ -1876,10 +1936,10 @@ function chartCard({ id, title, color, full, unitLabel, kind, format, tick, deta
     if (series.length >= TREND_MIN) stat.append(h('span', { class: 'muted small', text: range.phrase }));
     summary = `${series.length} check-ins. Latest: ${store.FACE_LABEL[last.v]}. ${tr.sr}${tr.text}${series.length >= TREND_MIN ? `, ${range.phrase}` : ''}.`;
   } else {
-    const d = deltaChip(first.v, last.v, kind === 'body' ? 'neutral' : 'trend');
-    stat.append(h('span', { class: 'big', text: num(last.v) }), h('span', { class: 'unit', text: unitLabel }));
+    const d = deltaChip(first.v, last.v, kind === 'body' ? 'neutral' : 'trend', fmt);
+    stat.append(h('span', { class: 'big', text: fmt(last.v) }), h('span', { class: 'unit', text: unitLabel }));
     if (series.length > 1) stat.append(d.node, h('span', { class: 'muted small', text: range.phrase }));
-    summary = `${series.length} entries. Latest ${num(last.v)} ${unitLabel}.` + (series.length > 1 ? ` ${d.dir === 'flat' ? 'No change' : `${d.dir === 'up' ? 'Up' : 'Down'} ${num(Math.abs(d.change))} ${unitLabel}`} ${range.phrase}.` : '');
+    summary = `${series.length} entries. Latest ${fmt(last.v)} ${unitLabel}.` + (series.length > 1 ? ` ${d.dir === 'flat' ? 'No change' : `${d.dir === 'up' ? 'Up' : 'Down'} ${fmt(Math.abs(d.change))}${time ? '' : ` ${unitLabel}`}`} ${range.phrase}.` : '');
   }
   titleBox.append(stat);
   if (extra) titleBox.append(extra);
@@ -1888,7 +1948,7 @@ function chartCard({ id, title, color, full, unitLabel, kind, format, tick, deta
   if (series.length === 1) card.append(h('p', { class: 'chart-note', text: 'Log one more entry to draw a trend line.' }));
   card.append(dataTable(title, series, tableCols));
   card._mount = () => charts.push(createChart(host, {
-    title, color, series, summary, mood: kind === 'mood', format, tick, detail,
+    title, color, series, summary, mood: kind === 'mood', time, format, tick, detail,
     smooth: (store.get().settings.lineStyle || 'smooth') === 'smooth',
     rangeStart: range.days ? Date.now() - range.days * DAY : null,
   }));
@@ -1901,6 +1961,16 @@ function exercisesByRecent() {
   return st.exercises.filter(e => st.lifts.some(l => l.exerciseId === e.id)).sort((a, b) => lastT(b.id) - lastT(a.id));
 }
 
+// What each strength measure is called, how its numbers read, and the line that explains it.
+const measureInfo = W => ({
+  e1rm: { label: 'Est. max', unit: `${W} est. max`, col: `Est. max (${W})`, explain: 'Est. max is the most you could likely lift once, worked out from your best set.' },
+  volume: { label: 'Volume', unit: `${W} volume`, col: `Volume (${W})`, explain: 'Volume is reps \u00D7 weight, added up across every set.' },
+  reps: { label: 'Total reps', unit: 'total reps', col: 'Total reps' },
+  hold: { label: 'Longest hold', unit: 'longest hold', col: 'Longest hold', time: true, explain: 'Longest hold is the most time you held in a single set.' },
+  load: { label: 'Heaviest', unit: `${W} heaviest hold`, col: `Heaviest hold (${W})`, explain: 'Heaviest is the most weight you held in any set, however long you held it.' },
+  time: { label: 'Total time', unit: 'total time', col: 'Total time', time: true, explain: 'Total time is your time under tension, added up across every set.' },
+});
+
 // The Strength section shows one exercise at a time: the one picked under At a glance,
 // or the most recently logged one. This keeps the page short however many exercises there are.
 function strengthCard() {
@@ -1909,24 +1979,24 @@ function strengthCard() {
   if (!exs.some(e => e.id === selectedEx)) selectedEx = exs[0].id;
   const ex = exs.find(e => e.id === selectedEx);
   const W = store.wUnit();
-  const weighted = store.exerciseIsWeighted(ex.id);
-  const metric = weighted ? (liftMetric[ex.id] || 'e1rm') : 'reps';
+  const options = store.metricsFor(ex.id);
+  const metric = options.includes(liftMetric[ex.id]) ? liftMetric[ex.id] : options[0];
+  const info = measureInfo(W), m = info[metric];
+  const fmt = m.time ? store.fmtTime : num;
   const full = store.liftSeries(ex.id, metric);
-  const unitLabel = weighted ? `${W} ${metric === 'e1rm' ? 'est. max' : 'volume'}` : 'total reps';
   let toggle = null;
-  if (weighted) {
+  if (options.length > 1) {
     toggle = h('div', { class: 'seg', role: 'group', 'aria-label': `${ex.name} chart measure` },
-      [['e1rm', 'Est. max'], ['volume', 'Volume']].map(([k, label]) => h('button', {
+      options.map(k => h('button', {
         type: 'button', 'aria-pressed': String(metric === k),
-        onclick: () => { liftMetric[ex.id] = k; renderTrends(); requestAnimationFrame(() => document.querySelector('#strength-charts .seg [aria-pressed="true"]')?.focus()); },
-      }, label)));
+        onclick: () => { liftMetric[ex.id] = k; renderTrends(); $('#strength-charts .seg [aria-pressed="true"]')?.focus(); },
+      }, info[k].label)));
   }
   const lastLift = full.length ? full[full.length - 1].entry : null;
   const explain = h('div', { class: 'ex-explain' },
     lastLift ? h('p', { class: 'muted small', text: `Last session: ${setsSummary(lastLift.sets, W)}.` }) : null,
-    weighted ? h('p', { class: 'muted small', text: metric === 'e1rm'
-      ? 'Est. max is the most you could likely lift once, worked out from your best set.'
-      : 'Volume is reps \u00D7 weight, added up across every set.' }) : null);
+    m.explain ? h('p', { class: 'muted small', text: m.explain }) : null,
+    store.exerciseModes(ex.id).length > 1 ? h('p', { class: 'muted small', text: `You have logged ${ex.name} by reps and by time. This graph shows only the sessions logged by ${store.TIME_METRICS.includes(metric) ? 'time' : 'reps'}; the buttons on this card switch between them.` }) : null);
   const setsText = p => setsSummary(p.entry.sets, W);
   const action = h('button', {
     type: 'button', class: 'btn btn-small rename-btn',
@@ -1936,15 +2006,16 @@ function strengthCard() {
     })),
   }, PENCIL(), 'Rename', h('span', { class: 'sr-only', text: ` ${ex.name}` }));
   return chartCard({
-    id: 'card-strength', title: ex.name, color: COLORS.strength, full, unitLabel, kind: 'strength', action,
-    format: v => `${num(v)} ${unitLabel}`,
-    tick: v => num(v),
+    id: 'card-strength', title: ex.name, color: COLORS.strength, full, unitLabel: m.unit, kind: 'strength', action,
+    fmt, time: m.time,
+    format: v => `${fmt(v)} ${m.unit}`,
+    tick: v => (m.time ? clock(v) : num(v)),
     detail: p => setsText(p),
     toggle, extra: explain,
     tableCols: [
       { label: 'When', get: p => formatWhen(p.t) },
       { label: 'Sets', get: p => setsText(p) },
-      { label: weighted ? (metric === 'e1rm' ? `Est. max (${W})` : `Volume (${W})`) : 'Total reps', num: true, get: p => num(p.v) },
+      { label: m.col, num: true, get: p => fmt(p.v) },
     ],
   });
 }
@@ -2042,7 +2113,7 @@ function renderTicker() {
   const glanceExs = exercisesForGlance();
   renderGlanceSort(glanceExs.length);
   for (const ex of glanceExs) {
-    const s = inRange(store.liftSeries(ex.id, 'e1rm'));
+    const s = inRange(store.liftSeries(ex.id, store.metricsFor(ex.id)[0]));
     let dir = null, sr = '';
     if (s.length > 1) {
       const a = s[0].v, b = s[s.length - 1].v;
@@ -2184,7 +2255,10 @@ $('#f-win').addEventListener('submit', e => {
 });
 
 /* ---------- log view: workout ---------- */
-let sets = [{ reps: '', weight: '' }];
+// Each set keeps what was typed for reps and for time, so switching back and forth loses nothing.
+const blankSet = () => ({ reps: '', min: '', sec: '', weight: '' });
+let sets = [blankSet()];
+let setMode = 'reps'; // 'reps' or 'time': what the sets on screen are measured by
 let shownUnit = null;
 const faceSVG = v => {
   const mouth = { 3: 'M13 23.5Q20 30 27 23.5', 2: 'M13.5 25.5H26.5', 1: 'M13 28Q20 21.5 27 28' }[v];
@@ -2195,17 +2269,25 @@ function renderSets() {
   shownUnit = store.wUnit();
   const box = $('#sets');
   box.innerHTML = '';
-  const W = store.wUnit();
+  const W = store.wUnit(), timed = setMode === 'time';
+  document.querySelectorAll('#set-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === setMode)));
+  $('#sets-hint').textContent = timed
+    ? 'For holds like planks, wall sits, and dead hangs. Enter how long you held each set. Leave weight at 0 if you used none.'
+    : 'Leave weight at 0 for bodyweight moves like pull-ups. Those graph total reps.';
+  $('#one-rep').hidden = $('#one-rep-hint').hidden = timed;
   sets.forEach((s, i) => {
     const n = i + 1;
-    box.append(h('div', { class: 'set-row' },
+    const field = (label, f, attrs) => h('label', {}, h('span', {}, label, h('span', { class: 'sr-only', text: `, set ${n}` })),
+      h('input', { type: 'number', value: s[f], 'data-i': i, 'data-f': f, ...attrs }));
+    const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove set ${n}`, disabled: sets.length === 1, onclick: () => { sets.splice(i, 1); renderSets(); $('#add-set').focus(); } },
+      h('span', { 'aria-hidden': 'true', text: '✕' }));
+    const weight = field(`Weight (${W})`, 'weight', { inputmode: 'decimal', min: '0', step: 'any', placeholder: '0' });
+    // Timed sets have three boxes, so the set number and remove button take a line of their own, first on screen and in reading order.
+    box.append(h('div', { class: `set-row${timed ? ' timed' : ''}` },
       h('span', { class: 'set-n', 'aria-hidden': 'true', text: `SET ${n}` }),
-      h('label', {}, h('span', {}, 'Reps', h('span', { class: 'sr-only', text: `, set ${n}` })),
-        h('input', { type: 'number', inputmode: 'numeric', min: '1', step: '1', value: s.reps, 'data-i': i, 'data-f': 'reps' })),
-      h('label', {}, h('span', {}, `Weight (${W})`, h('span', { class: 'sr-only', text: `, set ${n}` })),
-        h('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: s.weight, placeholder: '0', 'data-i': i, 'data-f': 'weight' })),
-      h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove set ${n}`, disabled: sets.length === 1, onclick: () => { sets.splice(i, 1); renderSets(); $('#add-set').focus(); } },
-        h('span', { 'aria-hidden': 'true', text: '✕' }))));
+      timed
+        ? [remove, field('Minutes', 'min', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), field('Seconds', 'sec', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), weight]
+        : [field('Reps', 'reps', { inputmode: 'numeric', min: '1', step: '1' }), weight, remove]));
   });
   liveStats();
 }
@@ -2213,39 +2295,62 @@ $('#sets').addEventListener('input', e => {
   const i = +e.target.dataset.i, f = e.target.dataset.f;
   if (f) { sets[i][f] = e.target.value; liveStats(); }
 });
+$('#set-mode').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.mode === setMode) return;
+  setMode = b.dataset.mode;
+  $('#sets-err').textContent = '';
+  renderSets();
+  // Someone may have counted a hold in reps before. Say what happens to those sessions.
+  const ex = store.get().exercises.find(x => x.name.toLowerCase() === confirmedEx.toLowerCase());
+  const modes = ex ? store.exerciseModes(ex.id) : [];
+  $('#mode-note').textContent = modes.length && !modes.includes(setMode)
+    ? `You logged ${ex.name} by ${modes[0]} before. Those sessions stay as they are, and sessions logged by ${setMode} get their own graph and PR.` : '';
+});
 $('#one-rep').addEventListener('click', () => {
-  sets = [{ reps: '1', weight: '' }];
+  sets = [{ ...blankSet(), reps: '1' }];
   renderSets();
   $('#sets-err').textContent = '';
   $('#sets input[data-f="weight"]').focus();
   toast('Ready for a 1-rep max: one set of 1 rep. Enter the weight you lifted.');
 });
 $('#add-set').addEventListener('click', () => {
-  const last = sets[sets.length - 1];
-  sets.push({ reps: last.reps, weight: last.weight });
+  sets.push({ ...sets[sets.length - 1] });
   renderSets();
-  const inputs = document.querySelectorAll('#sets input[data-f="reps"]');
-  inputs[inputs.length - 1].focus();
+  $('#sets .set-row:last-child input').focus();
 });
 
-const parsedSets = () => sets.map(s => ({ reps: Math.round(+s.reps || 0), weight: store.fromDisplayW(+s.weight || 0) })).filter(s => s.reps > 0);
+const parsedSets = () => sets.map(s => {
+  const weight = store.fromDisplayW(+s.weight || 0);
+  return setMode === 'time' ? { reps: 0, secs: Math.round((+s.min || 0) * 60 + (+s.sec || 0)), weight } : { reps: Math.round(+s.reps || 0), weight };
+}).filter(s => (setMode === 'time' ? s.secs : s.reps) > 0);
 function liveStats() {
   const ps = parsedSets();
   const box = $('#live-stats');
-  if (!ps.length) { box.textContent = 'Enter reps to see this exercise’s numbers.'; return; }
+  if (!ps.length) { box.textContent = `Enter ${setMode === 'time' ? 'a time' : 'reps'} to see this exercise’s numbers.`; return; }
   const s = store.sessionStats(ps), W = store.wUnit();
   box.innerHTML = '';
   const item = (label, val) => h('span', {}, `${label} `, h('b', { text: val }));
+  if (setMode === 'time') { box.append(item('Longest hold', store.fmtTime(s.hold)), item('Total time', store.fmtTime(s.time))); if (s.load) box.append(item('Heaviest', `${num(store.toDisplayW(s.load))} ${W}`)); box.append(item('Sets', String(s.sets))); return; }
   if (s.weighted) box.append(item('Est. max', `${num(store.toDisplayW(s.e1rm))} ${W}`), item('Volume', `${num(store.toDisplayW(s.volume))} ${W}`));
   box.append(item('Sets', String(s.sets)), item('Reps', String(s.reps)));
 }
 
 let confirmedEx = '';
+// New exercises whose names sound like holds open on Time. The Reps and Time buttons always override it.
+const soundsLikeHold = name => /\b(holds?|planks?|wall[ -]?sits?|l[ -]?sits?|dead[ -]?hangs?|isometrics?)$|\biso(metric)?\b/i.test(name.trim());
+const holdText = (x, W) => `${store.fmtTime(x.secs)}${x.weight > 0 ? ` at ${num(store.toDisplayW(x.weight))} ${W}` : ''}`;
 // "3 sets of 6 reps at 25 lb", "3 sets: 5, 5, 4 reps at 231 lb", or each set listed when weights differ.
 const setsSummary = (sets, W) => {
   const n = sets.length, w0 = sets[0].weight;
   const at = w0 > 0 ? ` at ${num(store.toDisplayW(w0))} ${W}` : '';
   const setWord = n === 1 ? '1 set' : `${n} sets`;
+  if (sets.some(x => x.secs > 0)) {
+    const sameW = sets.every(x => x.weight === w0);
+    if (sameW && sets.every(x => x.secs === sets[0].secs)) return `${setWord} of ${store.fmtTime(sets[0].secs)}${at}`;
+    if (sameW) return `${setWord}: ${sets.map(x => store.fmtTime(x.secs)).join(', ')}${at && `, all${at}`}`;
+    return `${setWord}: ${sets.map(x => holdText(x, W)).join(', ')}`;
+  }
   if (sets.every(x => x.weight === w0)) {
     if (sets.every(x => x.reps === sets[0].reps)) return `${setWord} of ${sets[0].reps} reps${at}`;
     return `${setWord}: ${sets.map(x => x.reps).join(', ')} reps${at}`;
@@ -2275,15 +2380,17 @@ function goNext() {
   if (!name) { $('#ex-err').textContent = 'Name the exercise first.'; $('#ex-name').setAttribute('aria-invalid', 'true'); $('#ex-name').focus(); return; }
   const ex = store.get().exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
   const changed = name.toLowerCase() !== confirmedEx.toLowerCase();
-  const untouched = sets.every(x => !x.reps && !x.weight);
+  const untouched = sets.every(x => !x.reps && !x.min && !x.sec && !x.weight);
   if (changed || untouched) {
+    $('#mode-note').textContent = '';
     const last = ex && store.get().lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => b.t - a.t)[0];
     if (last) {
       $('#ex-last').textContent = `Last time (${formatWhen(last.t, false)}): ${setsSummary(last.sets, store.wUnit())}. Your sets start from there; change anything that's different today.`;
-      sets = last.sets.map(x => ({ reps: String(x.reps), weight: x.weight > 0 ? String(num(store.toDisplayW(x.weight))) : '' }));
+      setMode = store.liftMode(last);
+      sets = last.sets.map(x => ({ reps: x.reps ? String(x.reps) : '', min: x.secs >= 60 ? String(Math.floor(x.secs / 60)) : '', sec: x.secs ? String(x.secs % 60) : '', weight: x.weight > 0 ? String(num(store.toDisplayW(x.weight))) : '' }));
     } else {
-      $('#ex-last').textContent = ex ? '' : 'New exercise. It gets its own graph when you save.';
-      if (changed) sets = [{ reps: '', weight: '' }];
+      if (changed) { sets = [blankSet()]; setMode = soundsLikeHold(name) ? 'time' : 'reps'; }
+      $('#ex-last').textContent = ex ? '' : `New exercise. It gets its own graph when you save. Its sets are measured by ${setMode} unless you change that below.`;
     }
     renderSets();
   }
@@ -2293,7 +2400,7 @@ function goNext() {
   $('#lift-step2').hidden = false;
   $('#ex-next-row').hidden = true;
   renderExercisePicker();
-  $('#sets input[data-f="reps"]').focus();
+  $('#sets input').focus();
 }
 $('#ex-next').addEventListener('click', goNext);
 $('#ex-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goNext(); } });
@@ -2305,7 +2412,9 @@ $('#ex-name').addEventListener('input', () => {
 });
 
 function resetLiftForm() {
-  sets = [{ reps: '', weight: '' }];
+  sets = [blankSet()];
+  setMode = 'reps';
+  $('#mode-note').textContent = '';
   confirmedEx = '';
   $('#ex-name').value = '';
   $('#ex-last').textContent = '';
@@ -2323,10 +2432,11 @@ $('#f-lift').addEventListener('submit', e => {
   const name = $('#ex-name').value.trim();
   const ps = parsedSets();
   $('#sets-err').textContent = '';
-  if (!ps.length) { $('#sets-err').textContent = 'Add reps to at least one set.'; $('#sets input').focus(); return; }
+  if (!ps.length) { $('#sets-err').textContent = setMode === 'time' ? 'Add a time to at least one set.' : 'Add reps to at least one set. If you held it instead, tap Time under Measure sets by.'; $('#sets input').focus(); return; }
   const t = new Date($('#lift-when').value).getTime() || Date.now();
   const ex = store.addLift(name, t, ps);
-  const n = store.get().lifts.filter(l => l.exerciseId === ex.id).length;
+  const saved = setMode; // reps and time have separate graphs, so count only this one's sessions
+  const n = store.get().lifts.filter(l => l.exerciseId === ex.id && store.liftMode(l) === saved).length;
   resetLiftForm();
   $('#ex-name').focus();
   toast(`Saved. ${ex.name} has ${n} ${n === 1 ? 'session' : 'sessions'} on its graph. Add another exercise whenever you're ready.`);
@@ -2418,7 +2528,7 @@ function renderData() {
   const W = store.wUnit(), L = store.lUnit();
   const exName = id => st.exercises.find(e => e.id === id)?.name || 'Exercise';
   const all = [
-    ...st.lifts.map(l => ({ coll: 'lifts', id: l.id, t: l.t, text: `${exName(l.exerciseId)}: ${l.sets.map(s => (s.weight > 0 ? `${s.reps} × ${num(store.toDisplayW(s.weight))} ${W}` : `${s.reps} reps`)).join(', ')}` })),
+    ...st.lifts.map(l => ({ coll: 'lifts', id: l.id, t: l.t, text: `${exName(l.exerciseId)}: ${l.sets.map(s => (s.secs > 0 ? holdText(s, W) : s.weight > 0 ? `${s.reps} × ${num(store.toDisplayW(s.weight))} ${W}` : `${s.reps} reps`)).join(', ')}` })),
     ...st.measures.map(m => ({ coll: 'measures', id: m.id, t: m.t, text: m.kind === 'weight' ? `Body weight: ${num(store.toDisplayW(m.value))} ${W}` : `Waistline: ${num(store.toDisplayL(m.value))} ${L}` })),
     ...st.moods.map(m => ({ coll: 'moods', id: m.id, t: m.t, text: `${store.MOOD_LABEL[m.kind]}: ${store.FACE_LABEL[m.value]}` })),
   ].sort((a, b) => b.t - a.t).slice(0, 40);
@@ -2563,48 +2673,52 @@ function showLogRename(ex) {
 /* ---------- PRs page ---------- */
 const openPR = new Set();
 let prCharts = [];
-function prText(weighted, v) { return weighted ? `${num(store.toDisplayW(v))} ${store.wUnit()}` : `${Math.round(v)} ${Math.round(v) === 1 ? 'rep' : 'reps'}`; }
+const prName = tr => (tr.timed ? 'longest hold' : tr.load ? 'heaviest hold' : tr.weighted ? 'estimated max' : 'total reps');
+function prText({ timed, load, weighted }, v) { return timed ? store.fmtTime(v) : weighted || load ? `${num(store.toDisplayW(v))} ${store.wUnit()}` : `${Math.round(v)} ${Math.round(v) === 1 ? 'rep' : 'reps'}`; }
+const prTracks = id => store.exerciseModes(id).flatMap(m => (m === 'time' ? ['time', 'load'] : ['reps'])).map(k => store.prHistory(id, k)).filter(tr => tr.list.length);
 function renderPRs() {
   prCharts.forEach(c => c.destroy());
   prCharts = [];
   const box = $('#pr-list');
   box.innerHTML = '';
   const st = store.get(), W = store.wUnit();
-  const lastT = x => Math.max(x.list.length ? x.list[x.list.length - 1].t : 0, x.one.length ? x.one[x.one.length - 1].t : 0);
-  const items = st.exercises.map(ex => ({ ex, ...store.prHistory(ex.id), one: store.oneRepHistory(ex.id) }))
-    .filter(x => x.list.length || x.one.length).sort((a, b) => lastT(b) - lastT(a));
+  const lastT = x => Math.max(...[...x.tracks.map(tr => tr.list), x.one].map(l => (l.length ? l[l.length - 1].t : 0)));
+  // One track per way the exercise was logged: by reps, by time, or both.
+  const items = st.exercises.map(ex => ({ ex, tracks: prTracks(ex.id), one: store.oneRepHistory(ex.id) }))
+    .filter(x => x.tracks.length || x.one.length).sort((a, b) => lastT(b) - lastT(a));
   if (!items.length) {
     box.append(emptyCard('No PRs yet', 'Log any exercise and your best shows up here. Beat it later and the new PR takes its place.', 'Log a workout', '#f-lift-h'));
     return;
   }
   for (const item of items) {
-    const { ex, weighted, list, one } = item;
+    const { ex, tracks, one } = item;
     const card = h('article', { class: 'card pr-card', id: `pr-${ex.id}`, 'aria-labelledby': `prt-${ex.id}` },
       h('h2', { id: `prt-${ex.id}`, text: ex.name }));
-    if (list.length) {
+    for (const tr of tracks) {
+      const { timed, load, weighted, list } = tr;
       const pr = list[list.length - 1];
       card.append(h('div', { class: 'pr-block' },
-        h('p', { class: 'kicker', text: weighted ? 'Estimated max' : 'Total reps' }),
-        h('p', { class: 'pr-val' }, h('span', { class: 'big', text: weighted ? num(store.toDisplayW(pr.v)) : String(Math.round(pr.v)) }), ' ',
-          h('span', { class: 'unit', text: weighted ? `${W} est. max` : 'reps in one session' })),
+        h('p', { class: 'kicker', text: timed ? 'Longest hold' : load ? 'Heaviest hold' : weighted ? 'Estimated max' : 'Total reps' }),
+        h('p', { class: 'pr-val' }, h('span', { class: 'big', text: timed ? store.fmtTime(pr.v) : weighted || load ? num(store.toDisplayW(pr.v)) : String(Math.round(pr.v)) }), ' ',
+          h('span', { class: 'unit', text: timed ? 'in one set' : load ? `${W} held` : weighted ? `${W} est. max` : 'reps in one session' })),
         h('p', { class: 'muted small', text: weighted
           ? `From your best set: ${pr.bestSet.reps} ${pr.bestSet.reps === 1 ? 'rep' : 'reps'} at ${num(store.toDisplayW(pr.bestSet.weight))} ${W}.`
-          : `${setsSummary(pr.entry.sets, W)}.` }),
-        h('p', { class: 'when', text: `Set on ${formatWhen(pr.t, false)}. ${list.length > 1 ? `Up ${prText(weighted, pr.gain)} from your last PR.` : 'Your first session set this mark.'}` })));
+          : load ? `You held it for ${store.fmtTime(pr.bestSet.secs)}.` : `${setsSummary(pr.entry.sets, W)}.` }),
+        h('p', { class: 'when', text: `Set on ${formatWhen(pr.t, false)}. ${list.length > 1 ? `Up ${prText(tr, pr.gain)} from your last PR.` : 'Your first session set this mark.'}` })));
     }
-    if (weighted) {
+    if (one.length || tracks.some(tr => tr.weighted)) {
       const block = h('div', { class: 'pr-block one-rep' }, h('p', { class: 'kicker', text: '1-rep max' }));
       if (one.length) {
         const pr = one[one.length - 1];
         block.append(
           h('p', { class: 'pr-val' }, h('span', { class: 'big', text: num(store.toDisplayW(pr.v)) }), ' ', h('span', { class: 'unit', text: `${W} lifted once` })),
-          h('p', { class: 'when', text: `Lifted on ${formatWhen(pr.t, false)}. ${one.length > 1 ? `Up ${prText(true, pr.gain)} from your last 1-rep max.` : 'Your first 1-rep max on record.'}` }));
+          h('p', { class: 'when', text: `Lifted on ${formatWhen(pr.t, false)}. ${one.length > 1 ? `Up ${prText({ weighted: true }, pr.gain)} from your last 1-rep max.` : 'Your first 1-rep max on record.'}` }));
       } else {
         block.append(h('p', { class: 'muted small', text: 'None logged yet. To add one, log a set of 1 rep at your heaviest weight, or use Log a 1-rep max on the Log page.' }));
       }
       card.append(block);
     }
-    if (list.length > 1 || one.length > 1) {
+    if (tracks.some(tr => tr.list.length > 1) || one.length > 1) {
       const regionId = `prh-${ex.id}`;
       const open = openPR.has(ex.id);
       const region = h('div', { class: 'pr-history', id: regionId, hidden: !open });
@@ -2621,13 +2735,13 @@ function renderPRs() {
     box.append(card);
   }
 }
-function fillPRHistory(region, { ex, weighted, list, one }) {
+function fillPRHistory(region, { ex, tracks, one }) {
   if (region.dataset.filled) return;
   region.dataset.filled = '1';
   const W = store.wUnit();
-  const section = (title, hist, color, unitWord, isWeight) => {
+  const section = (title, hist, color, unitWord, isWeight, isTime) => {
     const host = h('div');
-    const fmt = v => (isWeight ? `${num(store.toDisplayW(v))} ${W}` : `${Math.round(v)} reps`);
+    const fmt = v => (isTime ? store.fmtTime(v) : isWeight ? `${num(store.toDisplayW(v))} ${W}` : `${Math.round(v)} reps`);
     region.append(
       h('h3', { text: title }),
       host,
@@ -2640,13 +2754,18 @@ function fillPRHistory(region, { ex, weighted, list, one }) {
       title, color,
       series: hist.map(p => ({ t: p.t, v: isWeight ? store.toDisplayW(p.v) : p.v, entry: p.entry })),
       summary: `${hist.length} records, from ${fmt(first.v)} on ${formatWhen(first.t, false)} to ${fmt(last.v)} on ${formatWhen(last.t, false)}.`,
-      format: v => (isWeight ? `${num(v)} ${W} ${unitWord}` : `${Math.round(v)} reps`),
-      tick: v => num(v),
+      format: v => (isTime ? `${store.fmtTime(v)} ${unitWord}` : isWeight ? `${num(v)} ${W} ${unitWord}` : `${Math.round(v)} reps`),
+      time: isTime,
+      tick: v => (isTime ? clock(v) : num(v)),
       detail: p => setsSummary(p.entry.sets, W),
       smooth: false, rangeStart: null,
     }));
   };
-  if (list.length > 1) section(weighted ? `How your ${ex.name} estimated max climbed` : `How your ${ex.name} PR climbed`, list, COLORS.strength, 'est. max', weighted);
+  for (const tr of tracks) {
+    if (tr.list.length < 2) continue;
+    const what = tr.timed || tr.load || tr.weighted ? prName(tr) : 'PR';
+    section(`How your ${ex.name} ${what} climbed`, tr.list, COLORS.strength, tr.weighted ? 'est. max' : prName(tr), tr.weighted || tr.load, tr.timed);
+  }
   if (one.length > 1) section(`How your ${ex.name} 1-rep max climbed`, one, COLORS.weight, 'lifted once', true);
   region.append(h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn btn-small', onclick: () => {
     selectedEx = ex.id;
@@ -2745,7 +2864,7 @@ function dataCSV() {
   const day = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const time = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const rows = [
-    ...st.lifts.map(l => { const s = store.sessionStats(l.sets); return [l.t, 'Workout', exName(l.exerciseId), setsSummary(l.sets, W), s.weighted ? num(store.toDisplayW(s.e1rm)) : s.reps, s.weighted ? `${W} est. max` : 'total reps']; }),
+    ...st.lifts.map(l => { const s = store.sessionStats(l.sets); if (store.liftMode(l) === 'time') return [l.t, 'Workout', exName(l.exerciseId), setsSummary(l.sets, W), s.hold, 'sec longest hold']; return [l.t, 'Workout', exName(l.exerciseId), setsSummary(l.sets, W), s.weighted ? num(store.toDisplayW(s.e1rm)) : s.reps, s.weighted ? `${W} est. max` : 'total reps']; }),
     ...st.measures.map(m => [m.t, 'Body', m.kind === 'weight' ? 'Body weight' : 'Waistline', '', num(m.kind === 'weight' ? store.toDisplayW(m.value) : store.toDisplayL(m.value)), m.kind === 'weight' ? W : L]),
     ...st.moods.map(m => [m.t, 'Check-in', store.MOOD_LABEL[m.kind], store.FACE_LABEL[m.value], m.value, 'of 3']),
     ...st.journal.map(j => [j.t, 'Journal', '', j.text, '', '']),
@@ -2756,8 +2875,13 @@ function dataCSV() {
 }
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function prSummary() {
-  return store.get().exercises.map(ex => ({ ex, ...store.prHistory(ex.id) })).filter(x => x.list.length)
-    .map(x => { const one = store.oneRepHistory(x.ex.id); return `- ${x.ex.name}: ${prText(x.weighted, x.list[x.list.length - 1].v)}${x.weighted ? ' est. max' : ''}${one.length ? `, 1-rep max ${prText(true, one[one.length - 1].v)}` : ''}`; });
+  return store.get().exercises.map(ex => ({ ex, tracks: prTracks(ex.id) })).filter(x => x.tracks.length)
+    .map(({ ex, tracks }) => {
+      const one = store.oneRepHistory(ex.id);
+      const best = tracks.map(tr => `${prText(tr, tr.list[tr.list.length - 1].v)}${tr.timed || tr.load ? ` ${prName(tr)}` : tr.weighted ? ' est. max' : ''}`);
+      if (one.length) best.push(`1-rep max ${prText({ weighted: true }, one[one.length - 1].v)}`);
+      return `- ${ex.name}: ${best.join(', ')}`;
+    });
 }
 $('#email-data').addEventListener('click', async () => {
   const st = store.get(), date = localNow().slice(0, 10);
