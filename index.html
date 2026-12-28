@@ -273,6 +273,18 @@ form.card > h2::before { content: ""; width: 10px; height: 10px; border-radius: 
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--radius-sm); border: 1.5px solid var(--edge); background: transparent; color: var(--bone); cursor: pointer; }
 .icon-btn:hover { border-color: var(--flare); color: var(--flare); }
 .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
+.ss-note:empty { display: none; }
+.ss-note { padding: .75rem 1rem; border-radius: var(--radius); background: var(--slab); }
+#ss-exs .meta { display: block; margin-top: .2rem; }
+#ss-exs .ss-ex-name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+#ss-exs .seg button { min-height: 44px; }
+.ss-round { display: grid; gap: .9rem; padding: .9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--slab); }
+.ss-round header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ss-round h3 { font: 700 var(--fs-md)/1.25 var(--font-text); color: var(--volt); }
+.ss-round .ss-ex { font-weight: 600; margin-bottom: .35rem; overflow-wrap: anywhere; }
+.ss-round .ss-fields { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; align-items: end; }
+.ss-round label { font-size: var(--fs-xs); color: var(--fog); font-weight: 500; display: grid; gap: .25rem; }
+.ss-round input { background: var(--graphite); }
 .live-stats { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: .75rem 1rem; border-radius: var(--radius); background: var(--slab); font: 500 var(--fs-xs)/1.4 var(--font-data); color: var(--fog); }
 .live-stats b { color: var(--volt); font-weight: 700; }
 
@@ -570,6 +582,10 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
               <p class="field-hint" id="one-rep-hint" style="margin-top:.4rem">A 1-rep max is one set of 1 rep at the heaviest weight you can lift. It gets its own record on the PRs page.</p>
               <p class="error" id="sets-err" aria-live="polite"></p>
             </fieldset>
+            <div class="field">
+              <div class="btn-row"><button class="btn btn-small" type="button" id="ss-start" aria-describedby="ss-start-hint">Add a superset exercise</button></div>
+              <p class="field-hint" id="ss-start-hint">Going back and forth between exercises? Add the next one here, and log them together, round by round.</p>
+            </div>
             <p class="live-stats" id="live-stats" aria-live="polite"></p>
             <div class="field">
               <label for="lift-when">When</label>
@@ -578,6 +594,44 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
             <div class="btn-row">
               <button class="btn btn-primary" type="submit">Save exercise</button>
               <button class="btn" type="button" id="lift-cancel">Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        <form class="card" id="f-ss" style="--accent: var(--volt)" novalidate aria-labelledby="f-ss-h" hidden>
+          <h2 id="f-ss-h" tabindex="-1">Superset</h2>
+          <p class="muted">Do one set of each exercise, then add the next round. When you save, each exercise is saved on its own, with its own graph.</p>
+          <p class="ss-note" id="ss-note" aria-live="polite"></p>
+          <ul class="list" id="ss-exs" aria-label="Exercises in this superset"></ul>
+          <div class="stack" id="ss-pick" hidden>
+            <div class="field">
+              <label for="ss-name" id="ss-name-l">Exercise 2</label>
+              <span class="field-hint" id="ss-hint">Tap one you've logged before, or type a new one.</span>
+              <input type="text" id="ss-name" list="ss-list" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-describedby="ss-hint ss-name-err">
+              <datalist id="ss-list"></datalist>
+              <div class="chips" id="ss-chips" role="group" aria-label="Your other exercises"></div>
+              <p class="error" id="ss-name-err" aria-live="polite"></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="button" id="ss-add">Add to superset</button>
+              <button class="btn" type="button" id="ss-pick-cancel">Go back</button>
+            </div>
+          </div>
+          <div class="stack" id="ss-main">
+            <p class="field-hint">Skipping an exercise in a round? Clear its reps or time, and that set isn't counted.</p>
+            <div class="stack" id="ss-rounds"></div>
+            <div class="btn-row">
+              <button class="btn" type="button" id="ss-round">Add round</button>
+              <button class="btn" type="button" id="ss-more">Add exercise</button>
+            </div>
+            <div class="field">
+              <label for="ss-when">When</label>
+              <input type="datetime-local" id="ss-when" required>
+            </div>
+            <p class="error" id="ss-err" aria-live="polite"></p>
+            <div class="btn-row">
+              <button class="btn btn-primary" type="submit">Save exercises</button>
+              <button class="btn" type="button" id="ss-cancel">Cancel</button>
             </div>
           </div>
         </form>
@@ -1025,6 +1079,20 @@ function save(notify = true) {
 }
 const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const get = () => state;
+
+/* ---------- an unfinished superset ----------
+   Kept apart from the entries, so it never reaches a graph, a PR, or a backup until the person saves it. */
+const DRAFT_KEY = 'uptrend.superset.v1';
+function loadDraft() {
+  if (!storageOK) return null;
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || null; } catch { return null; }
+}
+function saveDraft(draft) {
+  const json = draft ? JSON.stringify(draft) : '';
+  if (storageOK) { if (json) localStorage.setItem(DRAFT_KEY, json); else localStorage.removeItem(DRAFT_KEY); }
+  native.persist(DRAFT_KEY, json);
+}
+
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 /* ---------- units ---------- */
@@ -1091,6 +1159,16 @@ function addLift(name, t, sets) {
   state.lifts.push({ id: uid(), exerciseId: ex.id, t, sets });
   save();
   return ex;
+}
+// Several exercises done together. Each one becomes its own entry, exactly as if it had been logged alone.
+function addLifts(list, t) {
+  const saved = list.map(({ name, sets }) => {
+    const ex = ensureExercise(name);
+    state.lifts.push({ id: uid(), exerciseId: ex.id, t, sets });
+    return ex;
+  });
+  save();
+  return saved;
 }
 function addMeasure(kind, t, value) { state.measures.push({ id: uid(), kind, t, value }); save(); }
 function addMoods(t, values) {
@@ -1225,7 +1303,7 @@ function importJSON(text) {
   state.wins = { ...blank().wins, ...(data.wins || {}) };
   save();
 }
-function clearAll() { state = blank(); save(); }
+function clearAll() { state = blank(); saveDraft(null); save(); }
 
 /* ---------- made-up sample data so the charts can be seen before real logging ---------- */
 function loadSample() {
@@ -1260,7 +1338,7 @@ function loadSample() {
   save();
 }
 
-return { setSettings, sessionStats, exerciseModes, fmtTime, ensureExercise, addLift, addMeasure, addMoods, updateLift, updateEntries, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, updateWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, storageOK, subscribe, get, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, liftMode, TIME_METRICS, metricsFor, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
+return { loadDraft, saveDraft, setSettings, sessionStats, exerciseModes, fmtTime, ensureExercise, addLift, addLifts, addMeasure, addMoods, updateLift, updateEntries, removeEntry, renameExercise, mergeExercise, removeExercise, addManualWin, updateWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, LB_PER_KG, storageOK, subscribe, get, DRAFT_KEY, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, epley, liftMode, TIME_METRICS, metricsFor, exerciseIsWeighted, cleanName, MAX_PINS, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -1871,6 +1949,7 @@ let current = null;
 let trendsDirty = true;
 let selectedEx = null;
 let winFilter = 'all';
+let superset = null; // the superset being logged now: { exs: [{ name, mode, sets }], when, unit }
 
 /* ---------- formatting ---------- */
 const num = v => {
@@ -1907,7 +1986,7 @@ function route(focus = true) {
   let view = VIEWS[hash] ? hash : null;
   let target = null;
   if (!view) {
-    target = document.getElementById(hash);
+    target = document.getElementById(hash === 'f-lift-h' && superset ? 'f-ss-h' : hash); // an open superset takes the Workout form's place
     const host = target && target.closest('[data-view]');
     view = host ? host.dataset.view : 'trends';
   }
@@ -2366,6 +2445,7 @@ $('#f-win').addEventListener('submit', e => {
 // Each set keeps what was typed for reps and for time, so switching back and forth loses nothing.
 const blankSet = () => ({ reps: '', min: '', sec: '', weight: '' });
 let sets = [blankSet()];
+let filledSets = []; // the sets as they were filled in from last time, to tell what the person has changed since
 let setMode = 'reps'; // 'reps' or 'time': what the sets on screen are measured by
 let shownUnit = null;
 const faceSVG = v => {
@@ -2373,23 +2453,28 @@ const faceSVG = v => {
   return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="14" cy="16" r="2.4" fill="currentColor"/><circle cx="26" cy="16" r="2.4" fill="currentColor"/><path d="${mouth}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`;
 };
 
-// The boxes for each set, shared by the Log form and the Edit entry popup.
+// The boxes for one set. "which" is what a screen reader hears after each label, such as "set 2".
+function setFields(s, mode, which, changed) {
+  const field = (label, f, attrs) => h('label', {}, h('span', {}, label, h('span', { class: 'sr-only', text: `, ${which}` })),
+    h('input', { type: 'number', value: s[f], 'data-f': f, oninput: e => { s[f] = e.target.value; changed(); }, ...attrs }));
+  const weight = field(`Weight (${store.wUnit()})`, 'weight', { inputmode: 'decimal', min: '0', step: 'any', placeholder: '0' });
+  return mode === 'time'
+    ? [field('Minutes', 'min', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), field('Seconds', 'sec', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), weight]
+    : [field('Reps', 'reps', { inputmode: 'numeric', min: '1', step: '1' }), weight];
+}
+// The rows of sets, shared by the Log form and the Edit entry popup.
 function drawSetRows(box, list, mode, { changed = () => {}, removed }) {
-  const W = store.wUnit(), timed = mode === 'time';
+  const timed = mode === 'time';
   box.innerHTML = '';
   list.forEach((s, i) => {
     const n = i + 1;
-    const field = (label, f, attrs) => h('label', {}, h('span', {}, label, h('span', { class: 'sr-only', text: `, set ${n}` })),
-      h('input', { type: 'number', value: s[f], 'data-f': f, oninput: e => { s[f] = e.target.value; changed(); }, ...attrs }));
     const remove = h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove set ${n}`, disabled: list.length === 1, onclick: () => { list.splice(i, 1); removed(); } },
       h('span', { 'aria-hidden': 'true', text: '✕' }));
-    const weight = field(`Weight (${W})`, 'weight', { inputmode: 'decimal', min: '0', step: 'any', placeholder: '0' });
+    const fields = setFields(s, mode, `set ${n}`, changed);
     // Timed sets have three boxes, so the set number and remove button take a line of their own, first on screen and in reading order.
     box.append(h('div', { class: `set-row${timed ? ' timed' : ''}` },
       h('span', { class: 'set-n', 'aria-hidden': 'true', text: `SET ${n}` }),
-      timed
-        ? [remove, field('Minutes', 'min', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), field('Seconds', 'sec', { inputmode: 'numeric', min: '0', step: '1', placeholder: '0' }), weight]
-        : [field('Reps', 'reps', { inputmode: 'numeric', min: '1', step: '1' }), weight, remove]));
+      timed ? [remove, ...fields] : [...fields, remove]));
   });
 }
 // A saved session turned back into boxes. "kg" and "shown" let a weight nobody touched keep its exact saved value.
@@ -2478,7 +2563,7 @@ const setsSummary = (sets, W) => {
 
 // On phones and tablets the browser's own suggestions open as a menu that blocks typing until it is closed.
 // The pills under the box already offer the same names, so touch screens use only those.
-if (window.matchMedia('(pointer: coarse)').matches) $('#ex-name').removeAttribute('list');
+if (window.matchMedia('(pointer: coarse)').matches) for (const id of ['#ex-name', '#ss-name']) $(id).removeAttribute('list');
 function renderExercisePicker() {
   const st = store.get();
   $('#ex-list').innerHTML = '';
@@ -2513,6 +2598,7 @@ function goNext() {
       if (changed) { sets = [blankSet()]; setMode = soundsLikeHold(name) ? 'time' : 'reps'; }
       $('#ex-last').textContent = ex ? '' : `New exercise. It gets its own graph when you save. Its sets are measured by ${setMode} unless you change that below.`;
     }
+    filledSets = sets.map(s => ({ ...s }));
     renderSets();
   }
   confirmedEx = name;
@@ -2536,6 +2622,7 @@ $('#ex-name').addEventListener('input', () => {
 
 function resetLiftForm() {
   sets = [blankSet()];
+  filledSets = [];
   setMode = 'reps';
   $('#mode-note').textContent = '';
   confirmedEx = '';
@@ -2577,6 +2664,223 @@ $('#f-lift').addEventListener('submit', e => {
   resetLiftForm();
   $('#ex-name').focus();
   toast(`Saved. ${ex.name} has ${n} ${n === 1 ? 'session' : 'sessions'} on its graph. Add another exercise whenever you're ready.`);
+});
+
+/* ---------- log view: superset ----------
+   A way to enter sets while going back and forth between exercises: set 1 of each, then set 2 of each.
+   It exists only while the person is logging. Saving makes one ordinary entry per exercise, and nothing links them. */
+// Weights typed in one unit, shown in another. A weight nobody touched keeps its exact saved value.
+function convertSets(list, from) {
+  const to = store.wUnit();
+  if (!from || from === to) return;
+  for (const s of list) {
+    if (s.weight === '' || s.weight == null) { s.unit = to; if (s.kg != null) s.shown = ''; continue; }
+    const kg = s.kg != null && s.weight === s.shown ? s.kg : from === 'lb' ? +s.weight / store.LB_PER_KG : +s.weight;
+    s.weight = s.shown = exact(store.toDisplayW(kg));
+    s.kg = kg; s.unit = to;
+  }
+}
+const hasValue = (s, mode) => (mode === 'time' ? +s.min > 0 || +s.sec > 0 : +s.reps > 0);
+const findEx = name => store.get().exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+const lastLift = ex => ex && store.get().lifts.filter(l => l.exerciseId === ex.id).sort((a, b) => b.t - a.t)[0];
+const keepSuperset = () => store.saveDraft(superset && superset.exs.length > 1 ? superset : null);
+const rounds = () => superset.exs[0].sets.length;
+
+$('#ss-start').addEventListener('click', () => {
+  if ($('#ex-name').value.trim().toLowerCase() !== confirmedEx.toLowerCase()) { goNext(); return; }
+  // Sets still exactly as they were filled in from last time have not been done yet, so they do not become rounds.
+  let keep = sets.length;
+  while (keep > 1 && filledSets[keep - 1] && JSON.stringify(sets[keep - 1]) === JSON.stringify(filledSets[keep - 1])) keep--;
+  const ex = findEx(confirmedEx);
+  superset = { exs: [{ name: ex ? ex.name : store.cleanName($('#ex-name').value), mode: setMode, sets: sets.slice(0, keep) }], when: $('#lift-when').value, unit: store.wUnit(), whole: sets };
+  $('#f-lift').hidden = true;
+  $('#f-ss').hidden = false;
+  $('#ss-note').textContent = $('#ss-err').textContent = '';
+  $('#ss-when').value = superset.when;
+  renderSuperset();
+  openSupersetPicker();
+});
+
+function openSupersetPicker() {
+  $('#ss-name-l').textContent = `Exercise ${superset.exs.length + 1}`;
+  $('#ss-name').value = '';
+  $('#ss-name-err').textContent = '';
+  $('#ss-name').removeAttribute('aria-invalid');
+  $('#ss-main').hidden = true;
+  $('#ss-pick').hidden = false;
+  const others = store.get().exercises.filter(e => !superset.exs.some(x => x.name.toLowerCase() === e.name.toLowerCase()));
+  $('#ss-list').replaceChildren(...others.map(e => h('option', { value: e.name })));
+  $('#ss-chips').hidden = !others.length;
+  $('#ss-chips').replaceChildren(...others.map(e => h('button', { type: 'button', class: 'chip', onclick: () => addToSuperset(e.name) }, e.name)));
+  // The heading, not the box, so a phone's keyboard does not cover the exercises to tap.
+  scrollBelowBar($('#f-ss'));
+  $('#f-ss-h').focus({ preventScroll: true });
+}
+function closeSupersetPicker() {
+  $('#ss-pick').hidden = true;
+  $('#ss-main').hidden = false;
+}
+function addToSuperset(raw) {
+  const fail = msg => { $('#ss-name-err').textContent = msg; $('#ss-name').setAttribute('aria-invalid', 'true'); $('#ss-name').focus(); };
+  const typed = store.cleanName(raw);
+  if (!typed) return fail('Name the exercise first.');
+  if (superset.exs.some(x => x.name.toLowerCase() === typed.toLowerCase())) return fail(`${typed} is already in this superset.`);
+  const ex = findEx(typed), last = lastLift(ex), n = rounds();
+  const from = last ? setsFromLift(last) : [];
+  // The second exercise starts beside every round so far. A later one joins at the round the person is on.
+  const late = superset.exs.length > 1 && n > 1;
+  superset.exs.push({
+    name: ex ? ex.name : typed,
+    mode: last ? store.liftMode(last) : soundsLikeHold(typed) ? 'time' : 'reps',
+    sets: Array.from({ length: n }, (_, i) => (!from.length || (late && i < n - 1) ? blankSet() : { ...from[Math.min(late ? 0 : i, from.length - 1)] })),
+  });
+  delete superset.whole;
+  const name = superset.exs.at(-1).name;
+  $('#ss-note').textContent = late ? `${name} starts at round ${n}. Its boxes in the earlier rounds are empty, and you can fill them in if you did it then.` : '';
+  closeSupersetPicker();
+  renderSuperset();
+  keepSuperset();
+  focusRound(n - 1);
+}
+$('#ss-add').addEventListener('click', () => addToSuperset($('#ss-name').value));
+$('#ss-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addToSuperset(e.target.value); } });
+$('#ss-more').addEventListener('click', openSupersetPicker);
+$('#ss-pick-cancel').addEventListener('click', () => {
+  if (superset.exs.length < 2) { // nothing was added, so the exercise goes back exactly as it was
+    const filled = filledSets;
+    superset.exs[0].sets = superset.whole;
+    backToOneExercise();
+    filledSets = filled;
+    return;
+  }
+  closeSupersetPicker();
+  $('#ss-more').focus();
+});
+
+function focusRound(i) {
+  const box = $('#ss-rounds').children[i];
+  scrollBelowBar(box);
+  box.querySelector('h3').focus({ preventScroll: true });
+}
+function renderSuperset() {
+  const { exs } = superset, W = store.wUnit();
+  $('#ss-exs').replaceChildren(...exs.map((x, xi) => {
+    const last = lastLift(findEx(x.name));
+    return h('li', {},
+      h('span', { class: 'ss-ex-name' }, h('strong', { text: x.name }),
+        h('span', { class: 'meta', text: last ? `Last time: ${setsSummary(last.sets, W)}` : 'New exercise' })),
+      h('span', { class: 'btn-row' },
+        h('span', { class: 'seg', role: 'group', 'aria-label': `Measure ${x.name} by` },
+          [['reps', 'Reps'], ['time', 'Time']].map(([k, label]) => h('button', { type: 'button', 'aria-pressed': String(x.mode === k), onclick: () => {
+            x.mode = k;
+            $('#ss-err').textContent = '';
+            renderSuperset();
+            keepSuperset();
+            $('#ss-exs').children[xi].querySelector('[aria-pressed="true"]').focus();
+          } }, label))),
+        exs.length > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove ${x.name} from this superset`, onclick: () => removeFromSuperset(xi) }, h('span', { 'aria-hidden': 'true', text: '✕' }))));
+  }));
+  $('#ss-rounds').replaceChildren(...exs[0].sets.map((_, i) => h('section', { class: 'ss-round', 'aria-labelledby': `ss-r${i}` },
+    h('header', {}, h('h3', { id: `ss-r${i}`, tabindex: '-1', text: `Round ${i + 1}` }),
+      rounds() > 1 && h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove round ${i + 1}`, onclick: () => {
+        exs.forEach(x => x.sets.splice(i, 1));
+        renderSuperset();
+        keepSuperset();
+        focusRound(Math.max(0, i - 1));
+      } }, h('span', { 'aria-hidden': 'true', text: '✕' }))),
+    exs.map(x => h('div', {}, h('p', { class: 'ss-ex', text: x.name }),
+      h('div', { class: 'ss-fields' }, setFields(x.sets[i], x.mode, `${x.name}, round ${i + 1}`, keepSuperset)))))));
+}
+$('#ss-round').addEventListener('click', () => {
+  // Start from the last round this exercise was really done in, so a skipped round does not empty the next one.
+  superset.exs.forEach(x => x.sets.push({ ...(x.sets.findLast(s => hasValue(s, x.mode)) || blankSet()) }));
+  $('#ss-note').textContent = $('#ss-err').textContent = '';
+  renderSuperset();
+  keepSuperset();
+  focusRound(rounds() - 1);
+});
+// Enter moves to the next box here. It must not save a workout that is only half done.
+$('#ss-rounds').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const all = [...$('#ss-rounds').querySelectorAll('input')];
+  (all[all.indexOf(e.target) + 1] || $('#ss-round')).focus();
+});
+$('#ss-when').addEventListener('change', e => { superset.when = e.target.value; keepSuperset(); });
+
+function removeFromSuperset(xi) {
+  const { name } = superset.exs[xi];
+  if (!confirm(`Remove ${name} from this superset? Its sets here will not be saved.`)) return;
+  superset.exs.splice(xi, 1);
+  $('#ss-note').textContent = $('#ss-err').textContent = '';
+  if (superset.exs.length < 2) { backToOneExercise(); toast(`${name} removed.`); return; }
+  renderSuperset();
+  keepSuperset();
+  $('#f-ss-h').focus({ preventScroll: true });
+  toast(`${name} removed.`);
+}
+// Closes the superset form and shows the ordinary Workout form, empty.
+function closeSuperset() {
+  superset = null;
+  keepSuperset();
+  closeSupersetPicker();
+  $('#f-ss').hidden = true;
+  $('#f-lift').hidden = false;
+  resetLiftForm();
+}
+// With one exercise left, it is an ordinary exercise again. Its sets carry over.
+function backToOneExercise() {
+  const { exs: [x], when } = superset;
+  closeSuperset();
+  sets = x.sets;
+  setMode = x.mode;
+  confirmedEx = $('#ex-name').value = x.name;
+  $('#sets-ex').textContent = x.name;
+  $('#lift-step2').hidden = false;
+  $('#ex-next-row').hidden = true;
+  $('#lift-when').value = when;
+  showLogRename(findEx(x.name));
+  renderSets();
+  renderExercisePicker();
+  scrollBelowBar($('#f-lift'));
+  $('#f-lift-h').focus({ preventScroll: true });
+}
+function reopenSuperset() {
+  const draft = store.loadDraft();
+  if (!Array.isArray(draft?.exs) || draft.exs.length < 2 || draft.exs.some(x => !x.name || !x.sets?.length)) return;
+  superset = draft;
+  superset.exs.forEach(x => convertSets(x.sets, superset.unit));
+  superset.unit = store.wUnit();
+  $('#f-lift').hidden = true;
+  $('#f-ss').hidden = false;
+  $('#ss-when').value = superset.when;
+  $('#ss-note').textContent = `Your unfinished superset from ${formatWhen(new Date(superset.when).getTime() || Date.now())} is still here. Keep going, save it, or cancel it.`;
+  renderSuperset();
+}
+$('#ss-cancel').addEventListener('click', () => {
+  if (!confirm('Cancel this superset? None of its sets will be saved.')) return;
+  closeSuperset();
+  scrollBelowBar($('#f-lift'));
+  $('#f-lift-h').focus({ preventScroll: true });
+  toast('Canceled. Nothing was saved.');
+});
+$('#f-ss').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!$('#ss-pick').hidden) return;
+  $('#ss-err').textContent = '';
+  const list = superset.exs.map(x => ({ name: x.name, sets: parseSets(x.sets, x.mode) }));
+  const empty = list.findIndex(x => !x.sets.length);
+  if (empty >= 0) {
+    const x = superset.exs[empty];
+    $('#ss-err').textContent = `Add ${x.mode === 'time' ? 'a time' : 'reps'} for ${x.name} in at least one round, or remove it from the superset.`;
+    $('#ss-rounds').firstElementChild.querySelectorAll('.ss-fields')[empty].querySelector('input').focus();
+    return;
+  }
+  const saved = store.addLifts(list, new Date($('#ss-when').value).getTime() || Date.now());
+  closeSuperset();
+  scrollBelowBar($('#f-lift'));
+  $('#f-lift-h').focus({ preventScroll: true });
+  toast(`Saved ${new Intl.ListFormat('en-US', { type: 'conjunction' }).format(saved.map(x => x.name))}, each as its own exercise on its own graph.`);
 });
 
 /* ---------- log view: body ---------- */
@@ -2736,6 +3040,7 @@ $('#f-erase').addEventListener('submit', e => {
     return;
   }
   erased = true;
+  if (superset) closeSuperset();
   store.clearAll();
   if (native.remindersAvailable()) { native.setReminder(false).catch(() => {}); $('#remind-on').checked = false; }
   eraseDialog.close();
@@ -3311,7 +3616,13 @@ store.subscribe(() => {
   renderData();
   renderExercisePicker();
   applyCollapse();
-  if (store.wUnit() !== shownUnit) { shownUnit = store.wUnit(); renderSets(); }
+  if (store.wUnit() !== shownUnit) {
+    convertSets(sets, shownUnit);
+    convertSets(filledSets, shownUnit);
+    shownUnit = store.wUnit();
+    renderSets();
+    if (superset) { superset.exs.forEach(x => convertSets(x.sets, superset.unit)); superset.unit = shownUnit; renderSuperset(); keepSuperset(); }
+  }
 });
 if (store.storageOK === false) {
   $('#main').prepend(h('p', { class: 'card notice', role: 'status' },
@@ -3326,6 +3637,7 @@ renderExercisePicker();
 renderData();
 renderJournal();
 resetWhen();
+reopenSuperset();
 applyCollapse();
 route(false);
 
