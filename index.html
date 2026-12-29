@@ -506,6 +506,21 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
 #rec-err:empty { display: none; }
 #rec-saved a { color: var(--volt); }
 
+/* Rest timer: a small bar at the bottom while a rest counts down. Pages get extra room, so it never covers the last thing on them. */
+/* Above the home bar, or just above the keyboard when it is open. */
+:root { --rest-bottom: max(calc(var(--vv-bottom, 0px) + .6rem), calc(env(safe-area-inset-bottom) + .25rem)); }
+.rest-row { margin-top: .6rem; }
+.rest-row .btn { min-height: 44px; }
+.rest-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--rest-bottom); width: min(calc(100% - 1.5rem), 440px); display: flex; align-items: center; gap: .5rem; padding: .6rem .7rem .7rem 1rem; border: 1.5px solid var(--volt); border-radius: var(--radius); background: var(--slab); box-shadow: 0 16px 40px rgba(0,0,0,.5); overflow: hidden; z-index: 35; }
+.rest-bar[hidden] { display: none; }
+.rest-bar p { flex: 1; margin: 0; font-weight: 600; }
+.rest-bar .btn { flex: none; min-height: 44px; padding: 0 .9rem; }
+#rest-left { margin-left: .35rem; font: 700 1.5rem/1 var(--font-data); font-variant-numeric: tabular-nums; color: var(--volt); }
+.rest-line { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--volt); transform-origin: left; }
+.resting { scroll-padding-bottom: 7rem; }
+.resting body { padding-bottom: 5.5rem; }
+.resting .toast { bottom: calc(var(--rest-bottom) + 5.25rem); }
+
 </style>
 </head>
 <body>
@@ -669,6 +684,7 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
                 <button class="btn btn-small" type="button" id="one-rep" aria-describedby="one-rep-hint">Log a 1-rep max</button>
               </div>
               <p class="field-hint" id="one-rep-hint" style="margin-top:.4rem">A 1-rep max is one set of 1 rep at the heaviest weight you can lift. It gets its own record on the PRs page.</p>
+              <div class="btn-row rest-row"><button class="btn btn-small rest-set" type="button" aria-haspopup="dialog">Rest timer: off</button><button class="btn btn-small rest-go" type="button" hidden>Start a rest</button></div>
               <p class="error" id="sets-err" aria-live="polite"></p>
             </fieldset>
             <div class="field">
@@ -719,6 +735,7 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
               <button class="btn" type="button" id="ss-round">Add round</button>
               <button class="btn" type="button" id="ss-more">Add exercise</button>
             </div>
+            <div class="btn-row rest-row"><button class="btn btn-small rest-set" type="button" aria-haspopup="dialog">Rest timer: off</button><button class="btn btn-small rest-go" type="button" hidden>Start a rest</button></div>
             <div class="field">
               <label for="ss-when">When</label>
               <input type="datetime-local" id="ss-when" required>
@@ -1014,6 +1031,12 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
           </div>
         </section>
 
+        <section class="card" aria-labelledby="h-rest">
+          <h2 id="h-rest">Rest timer</h2>
+          <p class="muted" style="margin-top:.5rem">Count down between sets, only if you want to. It's off unless you turn it on.</p>
+          <div class="btn-row" style="margin-top:1rem"><button class="btn rest-set" type="button" aria-haspopup="dialog">Rest timer: off</button></div>
+        </section>
+
         <section class="card" aria-labelledby="h-backup">
           <h2 id="h-backup">Your data</h2>
           <p class="muted" style="margin-top:.5rem">Email yourself a copy you can open in any spreadsheet app, or download a backup to move everything to another device.</p>
@@ -1143,6 +1166,24 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
     </form>
   </dialog>
 
+  <dialog class="dialog past" id="rest-dialog" aria-labelledby="rest-title">
+    <form class="stack" id="f-rest" novalidate>
+      <h2 id="rest-title" tabindex="-1">Rest timer</h2>
+      <p>When it's on, a countdown starts each time you add a set, an interval, or a round. Skip it whenever you like. Your rests aren't saved or scored.</p>
+      <div class="check-row"><input type="checkbox" id="rest-on"><label for="rest-on">Start a rest when I add a set</label></div>
+      <div class="field">
+        <label for="rest-secs">Rest for</label>
+        <select id="rest-secs"></select>
+      </div>
+      <div class="check-row"><input type="checkbox" id="rest-sound"><label for="rest-sound">Play a sound when the rest is over</label></div>
+      <p class="field-hint" id="rest-where"></p>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <button class="btn" type="button" id="rest-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="dialog share" id="share-dialog" aria-labelledby="share-title" aria-describedby="share-desc">
     <form class="stack" id="f-share" novalidate>
       <h2 id="share-title">Share Uptrend with a friend</h2>
@@ -1162,6 +1203,14 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
     </form>
   </dialog>
 
+  <section class="rest-bar" id="rest-bar" aria-label="Rest timer" hidden>
+    <p id="rest-text">Rest <span id="rest-left" role="timer">0:00</span></p>
+    <p id="rest-over" hidden>Rest is over. Go when you're ready.</p>
+    <button class="btn" type="button" id="rest-more" aria-label="+15 seconds of rest">+15 sec</button>
+    <button class="btn" type="button" id="rest-skip">Skip</button>
+    <span class="rest-line" id="rest-line" aria-hidden="true"></span>
+  </section>
+  <p class="sr-only" id="rest-say" role="status"></p>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
 const native = (() => {
@@ -1276,6 +1325,44 @@ async function setReminder(on, hour, minute) {
   return 'on';
 }
 
+/* ---------- rest timer alert (apps only) ----------
+   A notification for the moment a rest ends, so it arrives with the screen locked or another app open.
+   While Uptrend is on screen it stays quiet, because the timer itself shows that the rest is over. */
+const REST_ID = 1002;
+async function allowRestAlerts() {
+  const ln = plugin('LocalNotifications');
+  let perm = await ln.checkPermissions();
+  if (perm.display !== 'granted') perm = await ln.requestPermissions();
+  return perm.display === 'granted';
+}
+// Sets the alert for a time, or takes it away when there is no time. One change at a time, in order.
+let restJob = Promise.resolve();
+function restAlert(at, sound) {
+  if (!remindersAvailable()) return restJob;
+  restJob = restJob.then(async () => {
+    const ln = plugin('LocalNotifications');
+    await ln.cancel({ notifications: [{ id: REST_ID }] });
+    if (!at) { await ln.removeDeliveredNotificationsById({ ids: [REST_ID] }); return; }
+    if (at < Date.now() + 500 || (await ln.checkPermissions()).display !== 'granted') return;
+    // Android opens a settings screen if an exact alarm isn't allowed yet. Never do that in the middle of a workout.
+    const exact = platform() !== 'android' || (await ln.checkExactNotificationSetting()).exact_alarm === 'granted';
+    await ln.schedule({ notifications: [{
+      id: REST_ID,
+      title: 'Rest is over',
+      body: 'Start your next set whenever you\'re ready.',
+      schedule: { at: new Date(at), allowWhileIdle: true },
+      foreground: false,
+      isExactNotification: exact,
+      ...(sound && { sound: 'default' }),
+    }] });
+  }).catch(() => {});
+  return restJob;
+}
+function buzz() {
+  if (isNative()) plugin('Haptics')?.notification({ type: 'SUCCESS' }).catch(() => {});
+  else navigator.vibrate?.([200, 100, 200]);
+}
+
 /* ---------- offline support for the web version ---------- */
 function registerOffline() {
   if (isNative() || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
@@ -1283,7 +1370,7 @@ function registerOffline() {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-return { persist, restore, hideSplash, openLink, shareText, shareFiles, download, tap, setReminder, registerOffline, isNative, platform, canShareText, remindersAvailable };
+return { persist, restore, hideSplash, openLink, shareText, shareFiles, download, tap, setReminder, allowRestAlerts, restAlert, buzz, registerOffline, isNative, platform, canShareText, remindersAvailable };
 })();
 
 const store = (() => {
@@ -1372,6 +1459,18 @@ function saveRun(run) {
   const json = run ? JSON.stringify(run) : '';
   if (storageOK) { if (json) localStorage.setItem(RUN_KEY, json); else localStorage.removeItem(RUN_KEY); }
   native.persist(RUN_KEY, json);
+}
+
+/* ---------- a rest that is counting down ----------
+   Only when it ends and how long it is, so the countdown is right if the page closes and opens again. */
+const REST_KEY = 'uptrend.rest.v1';
+function loadRest() {
+  if (!storageOK) return null;
+  try { return JSON.parse(localStorage.getItem(REST_KEY)) || null; } catch { return null; }
+}
+function saveRest(rest) {
+  if (!storageOK) return;
+  if (rest) localStorage.setItem(REST_KEY, JSON.stringify(rest)); else localStorage.removeItem(REST_KEY);
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -1716,7 +1815,7 @@ function loadSample() {
   save();
 }
 
-return { loadDraft, saveDraft, loadRun, saveRun, setSettings, sessionStats, exerciseModes, cardioMetrics, fmtTime, cardioText, ensureExercise, addLift, addLifts, addMeasure, addMoods, updateLift, updateEntries, removeEntry, renameExercise, mergeExercise, removeExercise, savePlan, movePlan, planDone, planNotDone, nextPlan, pastWorkouts, addManualWin, updateWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, LB_PER_KG, storageOK, subscribe, get, DRAFT_KEY, RUN_KEY, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, dUnit, toDisplayD, fromDisplayD, epley, liftMode, metricMode, CARDIO, metricsFor, fmtDist, exerciseIsWeighted, cleanName, removePlan, MAX_PINS, prMargin, measureSeries, moodSeries, exportJSON };
+return { loadDraft, saveDraft, loadRun, saveRun, loadRest, saveRest, setSettings, sessionStats, exerciseModes, cardioMetrics, fmtTime, cardioText, ensureExercise, addLift, addLifts, addMeasure, addMoods, updateLift, updateEntries, removeEntry, renameExercise, mergeExercise, removeExercise, savePlan, movePlan, planDone, planNotDone, nextPlan, pastWorkouts, addManualWin, updateWin, addJournal, updateJournal, removeWin, togglePin, replaceWins, rememberHype, prHistory, oneRepHistory, liftSeries, importJSON, clearAll, loadSample, KEY, MOOD_KINDS, MOOD_LABEL, FACE_LABEL, LB_PER_KG, storageOK, subscribe, get, DRAFT_KEY, RUN_KEY, uid, wUnit, lUnit, toDisplayW, fromDisplayW, toDisplayL, fromDisplayL, dUnit, toDisplayD, fromDisplayD, epley, liftMode, metricMode, CARDIO, metricsFor, fmtDist, exerciseIsWeighted, cleanName, removePlan, MAX_PINS, prMargin, measureSeries, moodSeries, exportJSON };
 })();
 
 const chart = (() => {
@@ -3397,6 +3496,7 @@ $('#one-rep').addEventListener('click', () => {
 });
 $('#add-set').addEventListener('click', () => {
   sets.push(nextSet(sets, hints, setMode));
+  autoRest($('#lift-when').value);
   renderSets();
   $('#sets .set-row:last-child input').focus();
 });
@@ -3570,6 +3670,7 @@ function resetLiftForm() {
 
 // Cancel closes the exercise and clears the form. Focus goes to the heading, so a phone's keyboard stays closed.
 function cancelLift() {
+  endRest();
   const planned = dropRunItem();
   resetLiftForm();
   if (planned) { renderPlanCard(); focusPlanCard(); } else focusForm();
@@ -3587,12 +3688,184 @@ $('#f-lift').addEventListener('submit', e => {
   if (!ps.length) { $('#sets-err').textContent = noSets(setMode); $('#sets input').focus(); return; }
   const t = new Date($('#lift-when').value).getTime() || Date.now();
   const ex = store.addLift(name, t, ps);
+  endRest();
   const saved = setMode; // reps, time, and cardio have separate graphs, so count only this one's sessions
   const n = store.get().lifts.filter(l => l.exerciseId === ex.id && store.liftMode(l) === saved).length;
   resetLiftForm();
   if (runSaved([ex.name], t)) return;
   $('#ex-name').focus();
   toast(`Saved. ${ex.name} has ${n} ${n === 1 ? 'session' : 'sessions'} on its graph. Add another exercise whenever you're ready.`);
+});
+
+/* ---------- log view: rest timer ----------
+   Off unless the person turns it on. A countdown starts when they add a set, an interval, or a round. It never blocks anything,
+   nothing about it is saved with a workout, and going past it says nothing. The end is kept as a clock time, so the
+   countdown is still right after the phone was locked. */
+const REST_TIMES = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const restDialog = $('#rest-dialog'), restBar = $('#rest-bar');
+let rest = null; // while one is counting down: { end, secs }
+let restTick, restHide, restAudio, restWake, restFrom;
+function restChoices() {
+  const r = store.get().settings.rest || {};
+  return { on: !!r.on, secs: REST_TIMES.includes(r.secs) ? r.secs : 90, sound: r.sound !== false };
+}
+const inWords = secs => {
+  const m = Math.floor(secs / 60), s = secs % 60;
+  return [m && `${m} ${m === 1 ? 'minute' : 'minutes'}`, s && `${s} ${s === 1 ? 'second' : 'seconds'}`].filter(Boolean).join(' ');
+};
+const restLeft = () => Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+const sayRest = text => { $('#rest-say').textContent = text; };
+
+function renderRestButtons() {
+  const { on, secs } = restChoices();
+  document.querySelectorAll('.rest-set').forEach(b => { b.textContent = `Rest timer: ${on ? store.fmtTime(secs) : 'off'}`; });
+  document.querySelectorAll('.rest-go').forEach(b => { b.hidden = !on; });
+}
+// Someone filling in last week's workout isn't resting between sets, so the countdown starts by itself only for today.
+function autoRest(when) {
+  if (restChoices().on && new Date(when).toDateString() === new Date().toDateString()) startRest();
+}
+function startRest() {
+  const { secs, sound } = restChoices();
+  if (sound) wakeSound();
+  rest = { end: Date.now() + secs * 1000, secs };
+  runRest();
+  sayRest(`Rest timer started: ${inWords(secs)}.`);
+}
+function runRest() {
+  store.saveRest(rest);
+  native.restAlert(rest.end, restChoices().sound);
+  clearTimeout(restHide);
+  clearInterval(restTick);
+  restTick = setInterval(drawRest, 250);
+  $('#rest-text').hidden = $('#rest-more').hidden = false;
+  $('#rest-over').hidden = true;
+  $('#rest-skip').textContent = 'Skip';
+  $('#rest-skip').setAttribute('aria-label', 'Skip this rest');
+  restBar.hidden = false;
+  document.documentElement.classList.add('resting');
+  drawRest();
+  holdScreen();
+}
+function drawRest() {
+  if (!rest) return;
+  const left = restLeft();
+  if (!left) { restOver(); return; }
+  $('#rest-left').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  $('#rest-line').style.transform = `scaleX(${Math.min(1, left / rest.secs)})`;
+}
+function restOver() {
+  const late = Date.now() - rest.end > 3000; // the phone was locked, or another app was open
+  const seen = document.visibilityState === 'visible';
+  rest = null;
+  clearInterval(restTick);
+  store.saveRest(null);
+  letScreenSleep();
+  if (document.activeElement === $('#rest-more')) $('#rest-skip').focus({ preventScroll: true });
+  $('#rest-text').hidden = $('#rest-more').hidden = true;
+  $('#rest-over').hidden = false;
+  $('#rest-line').style.transform = 'scaleX(0)';
+  $('#rest-skip').textContent = 'Close';
+  $('#rest-skip').setAttribute('aria-label', 'Close the rest timer');
+  sayRest('Rest is over. Go when you\'re ready.');
+  if (!late && (seen || !native.isNative())) { // in the apps, a notification covers the time Uptrend is off screen
+    native.buzz();
+    if (restChoices().sound) chime();
+  }
+  if (seen) native.restAlert(null);
+  restHide = setTimeout(endRest, 60000);
+}
+function endRest() {
+  if (restBar.hidden) return;
+  const inside = restBar.contains(document.activeElement);
+  rest = null;
+  clearInterval(restTick);
+  clearTimeout(restHide);
+  store.saveRest(null);
+  native.restAlert(null);
+  letScreenSleep();
+  restBar.hidden = true;
+  sayRest('');
+  document.documentElement.classList.remove('resting');
+  // The button that was pressed is gone, so go back to where the next set is added, or to the page's heading.
+  if (inside) ([$('#add-set'), $('#ss-round')].find(b => b.getClientRects().length) || $(`#h-${current}`)).focus({ preventScroll: true });
+}
+function resumeRest() {
+  const saved = store.loadRest();
+  if (saved?.end > Date.now() && saved.secs > 0) { rest = { end: saved.end, secs: saved.secs }; runRest(); }
+  else if (saved) store.saveRest(null);
+}
+$('#rest-skip').addEventListener('click', endRest);
+$('#rest-more').addEventListener('click', () => {
+  if (!rest) return;
+  rest.end += 15000;
+  rest.secs += 15;
+  runRest();
+  sayRest(`15 seconds added. ${inWords(restLeft())} left.`);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  drawRest();
+  if (rest) holdScreen(); else native.restAlert(null);
+});
+
+// Two short tones. They play along with music and follow the phone's silent switch. Browsers allow sound only
+// after a tap, so the sound is made ready when a rest starts.
+function wakeSound() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+    restAudio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (restAudio.state !== 'running') restAudio.resume().catch(() => {});
+  } catch { /* no sound here; the timer still shows */ }
+}
+function chime() {
+  if (restAudio?.state !== 'running') return;
+  [[660, 0], [880, .22]].forEach(([hz, wait]) => {
+    const at = restAudio.currentTime + wait, tone = restAudio.createOscillator(), vol = restAudio.createGain();
+    tone.frequency.value = hz;
+    vol.gain.setValueAtTime(0, at);
+    vol.gain.linearRampToValueAtTime(.35, at + .02);
+    vol.gain.exponentialRampToValueAtTime(.001, at + .4);
+    tone.connect(vol).connect(restAudio.destination);
+    tone.start(at);
+    tone.stop(at + .42);
+  });
+}
+// The screen stays on during a rest, where the phone allows it, so the countdown can be read without touching it.
+async function holdScreen() {
+  if (restWake && !restWake.released) return;
+  try { restWake = await navigator.wakeLock?.request('screen'); } catch { restWake = null; }
+  if (!rest) letScreenSleep();
+}
+function letScreenSleep() { restWake?.release().catch(() => {}); restWake = null; }
+
+$('#rest-secs').append(...REST_TIMES.map(s => h('option', { value: s, text: inWords(s) })));
+$('#rest-where').textContent = native.isNative()
+  ? 'If you lock your phone or open another app, Uptrend sends a notification when the rest is over. Your phone may ask you to allow notifications first.'
+  : 'Keep Uptrend open while you rest. In a web browser, it can\'t alert you when your phone is locked or you\'re in another app, but the time is still right when you come back.';
+document.querySelectorAll('.rest-set').forEach(b => b.addEventListener('click', () => {
+  const { on, secs, sound } = restChoices();
+  $('#rest-on').checked = on;
+  $('#rest-secs').value = secs;
+  $('#rest-sound').checked = sound;
+  restFrom = b;
+  restDialog.showModal();
+  $('#rest-title').focus();
+}));
+document.querySelectorAll('.rest-go').forEach(b => b.addEventListener('click', startRest));
+// Safari doesn't go back to the button by itself after a tap.
+function closeRestDialog() { restDialog.close(); restFrom.focus({ preventScroll: true }); }
+$('#rest-cancel').addEventListener('click', closeRestDialog);
+$('#f-rest').addEventListener('submit', async e => {
+  e.preventDefault();
+  const on = $('#rest-on').checked, secs = +$('#rest-secs').value;
+  store.setSettings({ rest: { on, secs, sound: $('#rest-sound').checked } }, false);
+  renderRestButtons();
+  closeRestDialog();
+  if (!on) { endRest(); toast('Rest timer off.'); return; }
+  let allowed = true;
+  if (native.remindersAvailable()) allowed = await native.allowRestAlerts().catch(() => false);
+  toast(`Rest timer on. A rest of ${inWords(secs)} starts when you add a set.${allowed ? '' : ' Notifications are off for Uptrend, so it can alert you only while the app is open.'}`);
 });
 
 /* ---------- log view: superset ----------
@@ -3757,6 +4030,7 @@ function renderSuperset() {
 }
 $('#ss-round').addEventListener('click', () => {
   superset.exs.forEach(x => x.sets.push(nextSet(x.sets, x.hints || [], x.mode)));
+  autoRest($('#ss-when').value);
   $('#ss-note').textContent = $('#ss-err').textContent = '';
   renderSuperset();
   keepSuperset();
@@ -3830,6 +4104,7 @@ function reopenSuperset() {
 }
 $('#ss-cancel').addEventListener('click', () => {
   if (!confirm('Cancel this superset? None of its sets will be saved.')) return;
+  endRest();
   const planned = dropRunItem();
   closeSuperset();
   if (planned) { renderPlanCard(); focusPlanCard(); } else focusForm();
@@ -3849,6 +4124,7 @@ $('#f-ss').addEventListener('submit', e => {
   }
   const t = new Date($('#ss-when').value).getTime() || Date.now();
   const saved = store.addLifts(list, t);
+  endRest();
   closeSuperset();
   if (runSaved(saved.map(x => x.name), t)) return;
   focusForm();
@@ -4673,6 +4949,7 @@ $('#f-erase').addEventListener('submit', e => {
   }
   erased = true;
   run = rec = null;
+  endRest();
   Object.assign(ask, { areas: [], kinds: [], easy: false });
   if (editor) { editor = null; renderProgram(); }
   if (superset) closeSuperset(); else resetLiftForm();
@@ -5273,6 +5550,7 @@ store.subscribe(() => {
   renderJournal();
   renderData();
   renderExercisePicker();
+  renderRestButtons();
   applyCollapse();
   if (store.wUnit() !== shownUnit || store.dUnit() !== shownDist) {
     for (const list of [sets, filledSets, hints]) { convertSets(list, shownUnit); convertDist(list); }
@@ -5301,6 +5579,8 @@ renderJournal();
 resetWhen();
 reopenSuperset();
 reopenRun();
+renderRestButtons();
+resumeRest();
 renderPlanCard();
 renderProgram();
 applyCollapse();
