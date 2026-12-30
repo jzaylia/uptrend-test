@@ -503,6 +503,10 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
 .rec-item .more-ex summary { font-size: var(--fs-xs); }
 .rec-item .more-ex p { padding-bottom: .6rem; }
 .rec-care { margin-top: 1.25rem; }
+.swap-part { display: grid; gap: .6rem; }
+.swap-part + .swap-part { padding-top: 1rem; border-top: 1px solid var(--line); }
+.swap-part h3 { font: 700 var(--fs-md)/1.3 var(--font-text); }
+#f-swap .btn { min-height: 44px; }
 #rec-err:empty { display: none; }
 #rec-saved a { color: var(--volt); }
 
@@ -1162,6 +1166,31 @@ footer { padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem)); }
       <div class="btn-row">
         <button class="btn btn-primary" type="submit">Show graph</button>
         <button class="btn" type="button" id="find-close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog past" id="swap-dialog" aria-labelledby="swap-title">
+    <form class="stack" id="f-swap" novalidate>
+      <h2 id="swap-title" tabindex="-1">Swap this exercise</h2>
+      <div class="swap-part">
+        <h3>Let Uptrend pick</h3>
+        <p id="swap-what"></p>
+        <div class="btn-row"><button class="btn btn-primary" type="button" id="swap-auto" aria-describedby="swap-what">Pick one for me</button></div>
+      </div>
+      <div class="swap-part">
+        <h3>Choose your own</h3>
+        <div class="field">
+          <label for="swap-ex">Exercise</label>
+          <span class="field-hint" id="swap-hint">Tap one below, or type any exercise you like.</span>
+          <input type="text" id="swap-ex" maxlength="60" aria-autocomplete="inline" autocomplete="off" autocorrect="off" spellcheck="false" writingsuggestions="false" enterkeyhint="done" aria-describedby="swap-hint swap-err">
+          <p class="error" id="swap-err" aria-live="polite"></p>
+          <div class="chips tall" id="swap-chips" role="group" aria-label="Exercises to choose from"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="submit">Use this exercise</button>
+        <button class="btn" type="button" id="swap-cancel">Cancel</button>
       </div>
     </form>
   </dialog>
@@ -2619,16 +2648,18 @@ for (const m of MOVES) for (const n of m.also) if (!byName.has(norm(n))) byName.
 const lookUp = name => byName.get(norm(name)) || null;
 
 /* ---------- what a person can ask for ---------- */
-const AREAS = [['upper', 'Upper body'], ['lower', 'Lower body'], ['full', 'Full body'], ['core', 'Core'], ['cardio', 'Cardio'], ['stretch', 'Stretch and mobility']];
+const AREAS = [['upper', 'Upper body'], ['chest', 'Chest'], ['back', 'Back'], ['lower', 'Lower body'], ['full', 'Full body'], ['core', 'Core'], ['cardio', 'Cardio'], ['stretch', 'Stretch and mobility']];
 const TIMES = [10, 20, 30, 45, 60];
 const GEAR = [['gym', 'Full gym'], ['db', 'Dumbbells'], ['bb', 'Barbell'], ['kb', 'Kettlebell'], ['band', 'Resistance bands'], ['bar', 'Pull-up bar'], ['bench', 'Weight bench'], ['chair', 'Sturdy chair or step'], ['mach', 'Weight machines or cables'], ['cm', 'Cardio machine']];
 const KINDS = [['push', 'Push'], ['pull', 'Pull'], ['squat', 'Squat'], ['hinge', 'Hinge'], ['grip', 'Grip'], ['balance', 'Balance'], ['stamina', 'Stamina'], ['yoga', 'Yoga'], ['calisthenics', 'Calisthenics']];
 const LEVELS = [[1, 'New to exercise'], [2, 'Some experience'], [3, 'Experienced']];
 const AVOID = [['knee', 'Knees'], ['back', 'Lower back'], ['shoulder', 'Shoulders'], ['wrist', 'Wrists'], ['hip', 'Hips'], ['jump', 'Jumping or running']];
 
-// The big moves for an area come first, then the smaller ones.
+// The big moves for an area come first, then the smaller ones. A move listed twice gets two turns, so a chest day is mostly chest.
 const SLOTS = {
-  upper: [['pushh', 'pullh', 'pushv', 'pullv'], ['bicep', 'tricep', 'delts']],
+  upper: [['pushh', 'pullh', 'pushv', 'pullv'], ['bicep', 'tricep', 'delts', 'gripwork']],
+  chest: [['pushh', 'pushh'], ['tricep']],
+  back: [['pullh', 'pullv'], ['coreback', 'bicep']],
   lower: [['squat', 'hinge', 'lunge'], ['glute', 'calf']],
   full: [['squat', 'pushh', 'hinge', 'pullh'], ['lunge', 'corefront', 'pullv', 'pushv', 'carry', 'glute']],
   core: [['corefront', 'coreside', 'coreback'], ['corerot', 'coreflex']],
@@ -2638,6 +2669,16 @@ const SLOTS = {
   hinge: [['hinge', 'glute'], []],
 };
 const PARTS = { push: ['upper', 'full'], pull: ['upper', 'full'], squat: ['lower', 'full'], hinge: ['lower', 'full'] };
+// Upper body along with Chest, Back, or both: more of what was named, plus the shoulders and arms. This order is kept.
+const PULL = 'pullh|pullv', ARMS = 'bicep|tricep';
+const upperWith = (chest, back) => Object.assign([
+  chest && back ? ['pushh', PULL, 'pushv', ARMS, 'pushh', PULL] : chest ? ['pushh', 'pushv', ARMS, 'pushh', PULL] : [PULL, 'pushv', ARMS, PULL, 'pushh'],
+  ['bicep', 'tricep', 'delts', 'gripwork'],
+], { inOrder: true });
+// Chest is already a push and back is already a pull, so asking for both keeps the workout on that body part.
+const WITHIN = { push: 'chest', pull: 'back' };
+const covered = (o, k) => o.areas.includes(WITHIN[k]) && !o.areas.includes('upper');
+const movingOf = o => Object.keys(PARTS).filter(k => o.kinds.includes(k) && !covered(o, k));
 const BIG = ['pushh', 'pushv', 'pullh', 'pullv', 'squat', 'hinge', 'lunge'];
 const LOOSE = ['stretch', 'yogapose'];
 const isLoose = m => LOOSE.includes(m.p);
@@ -2697,6 +2738,7 @@ function warmUp(groups, o) {
 const small = s => s[0].toLowerCase() + s.slice(1);
 const list = l => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l.at(-1)}`);
 function titleOf(o) {
+  o = { ...o, kinds: o.kinds.filter(k => !covered(o, k)) };
   const label = (from, ks) => from.filter(([k]) => ks.includes(k)).map(([, w]) => w);
   const yoga = o.kinds.includes('yoga'), kinds = label(KINDS, o.kinds);
   const all = yoga ? ['Yoga', ...(o.areas.includes('cardio') ? ['Cardio'] : [])] : [...label(AREAS, o.areas), ...kinds.filter(k => !o.areas.length || ['Push', 'Pull', 'Squat', 'Hinge'].includes(k))];
@@ -2713,9 +2755,16 @@ function suggest(options, history = [], rand = Math.random) {
   const take = m => { used.add(m); return { m, ...dose(m, o) }; };
 
   // Which kinds of moves to choose from. Push, pull, squat, and hinge narrow the areas they belong to.
-  const yoga = has('yoga'), moving = Object.keys(PARTS).filter(has);
+  const yoga = has('yoga');
+  // A chest day needs chest moves, and a back day needs rows or pull-ups. When all of those are ruled out, that area is left out.
+  const missing = yoga ? [] : ['chest', 'back'].filter(a => area(a) && !MOVES.some(m => SLOTS[a][0].includes(m.p) && allowed(m, o)));
+  o.areas = o.areas.filter(a => !missing.includes(a));
+  const moving = movingOf(o);
+  if (missing.length && !o.areas.length && !moving.length && !has('grip') && !has('balance')) return null;
+  const picked = ['upper', 'chest', 'back', 'lower', 'full', 'core'].filter(a => area(a) && !moving.some(k => PARTS[k].includes(a)));
+  const both = picked.includes('upper') && (area('chest') || area('back'));
   const lists = [
-    ...['upper', 'lower', 'full', 'core'].filter(a => area(a) && !moving.some(k => PARTS[k].includes(a))).map(a => SLOTS[a]),
+    ...picked.filter(a => !(both && (a === 'chest' || a === 'back'))).map(a => (both && a === 'upper' ? upperWith(area('chest'), area('back')) : SLOTS[a])),
     ...moving.map(k => SLOTS[k]),
   ];
   const extra = ['grip', 'balance'].filter(has);
@@ -2735,7 +2784,8 @@ function suggest(options, history = [], rand = Math.random) {
     const freshest = ps => ps.map(p => [p, Math.round(past.kindRested(p) / 2) + rand()]).sort((a, b) => b[1] - a[1]).map(([p]) => p);
     const weave = ls => Array.from({ length: Math.max(0, ...ls.map(l => l.length)) }, (_, i) => ls.map(l => l[i]).filter(Boolean)).flat();
     const tagged = extra.map(tag => m => m.tags.includes(tag) && m.p !== 'cardio' && !isLoose(m));
-    let turns = [...new Set([...weave(lists.map(l => freshest(l[0]))), ...weave(lists.map(l => freshest(l[1])))])].map(p => m => m.p === p);
+    const turn = (p, i, l) => `${p} ${l.slice(0, i).filter(x => x === p).length}`; // a second turn in the same list stays, and a repeat from another list goes
+    let turns = [...new Set([...weave(lists.map(l => (l.inOrder ? l[0] : freshest(l[0])).map(turn))), ...weave(lists.map(l => freshest(l[1]).map(turn)))])].map(t => m => t.split(' ')[0].split('|').includes(m.p));
     turns = turns.length ? turns.flatMap((t, i) => (i % 3 === 0 ? [t, ...tagged] : [t])) : tagged;
     let left = 2 * share, added = true;
     while (added) {
@@ -2777,21 +2827,46 @@ function suggest(options, history = [], rand = Math.random) {
     warm: warm ? warmUp(new Set(items.filter(({ m }) => !isLoose(m)).map(({ m }) => groupOf(m))), o) : [],
     items,
     warmMin,
+    missing: missing.map(a => small(AREAS.find(([k]) => k === a)[1])),
   };
 }
 const minutesOf = r => Math.max(5, Math.round((r.warm.length ? r.warmMin : 0) + r.items.reduce((a, it) => a + it.min, 0)));
 
-// Moves that could take the place of one, the closest matches first. A leg move is only swapped for another leg move,
-// and what was asked for still counts: a push day stays push, and a grip day stays grip.
+// What a move trains, in the words the page uses. A swap that Uptrend picks always trains the same thing.
+const TRAINS = {
+  pushh: 'chest exercise', pushv: 'shoulder exercise', delts: 'shoulder exercise', pullh: 'back exercise', pullv: 'back exercise', bicep: 'biceps exercise', tricep: 'triceps exercise',
+  squat: 'leg exercise', lunge: 'leg exercise', hinge: 'hamstring or glute exercise', glute: 'hamstring or glute exercise', calf: 'calf exercise',
+  corefront: 'core exercise', coreflex: 'core exercise', coreside: 'core exercise', corerot: 'core exercise', coreback: 'core exercise',
+  carry: 'grip exercise', gripwork: 'grip exercise', balancework: 'balance exercise', cardio: 'cardio activity', stretch: 'stretch', yogapose: 'yoga pose',
+};
+// Superman and Bird Dog train the lower back and the core, so what was asked for decides which one counts.
+const trains = (m, o) => (m.p === 'coreback' && o.areas.includes('back') ? TRAINS.pullh : isLoose(m) && o.kinds.includes('yoga') ? TRAINS.yogapose : TRAINS[m.p]);
+
+// Moves that could take the place of one, the closest matches first. What was asked for still counts: a push day stays push, and a grip day stays grip.
 function insteadOf(item, options, history = [], skip = [], rand = Math.random) {
   const past = lately(history), o = { ...defaults(options), knows: past.knows }, { m } = item;
-  const slots = Object.keys(PARTS).filter(k => o.kinds.includes(k)).map(k => SLOTS[k].flat()).filter(ps => ps.includes(m.p)).flat();
+  const slots = movingOf(o).map(k => SLOTS[k].flat()).filter(ps => ps.includes(m.p)).flat();
   const tags = ['grip', 'balance'].filter(k => o.kinds.includes(k)), onlyTags = tags.length && !o.areas.length && !slots.length;
-  const fits = x => (!slots.length || slots.includes(x.p)) && (!onlyTags || tags.some(k => x.tags.includes(k))) && (!o.kinds.includes('yoga') || !isLoose(m) || x.tags.includes('yoga'));
-  const near = x => (!fits(x) ? 0 : x.p === m.p ? 3 : groupOf(x) !== groupOf(m) && !onlyTags ? 0 : x.p.slice(0, 4) === m.p.slice(0, 4) ? 2 : 1);
-  return MOVES.filter(x => x !== m && !skip.includes(x) && !x.tags.includes('last') && allowed(x, o) && near(x) > 0)
-    .map(x => [x, near(x) * 3 + score(x, o, past, rand)]).sort((a, b) => b[1] - a[1]).slice(0, 8)
-    .map(([x]) => ({ m: x, ...(x.p === 'cardio' ? { sets: 1, mode: 'cardio', secs: item.secs, min: item.min } : dose(x, o)) }));
+  const fits = x => trains(x, o) === trains(m, o) && (!slots.length || slots.includes(x.p)) && (!onlyTags || tags.some(k => x.tags.includes(k))) && (!o.kinds.includes('yoga') || !isLoose(m) || x.tags.includes('yoga'));
+  return MOVES.filter(x => x !== m && !skip.includes(x) && !x.tags.includes('last') && allowed(x, o) && fits(x))
+    .map(x => [x, (x.p === m.p ? 6 : 3) + score(x, o, past, rand)]).sort((a, b) => b[1] - a[1])
+    .map(([x]) => amountOf(x, item, o));
+}
+// How much of a move to do when it takes another one's place.
+function amountOf(m, item, o) {
+  if (m.p !== 'cardio') return { m, ...dose(m, o) };
+  const secs = item.mode === 'cardio' ? item.secs : 600;
+  return { m, sets: 1, mode: 'cardio', secs, min: secs / 60 };
+}
+// An exercise the person named themself. Their choice counts as it is, whatever equipment or level it calls for.
+// When it isn't on the list, it is taken to train what the old one did. mode is how they measure it, when that is known.
+function namedMove(name, mode, item, options) {
+  const o = defaults(options), known = lookUp(name);
+  if (known) return { ...amountOf(known, item, o), own: true, as: norm(known.name) === norm(name) ? known.name : name };
+  const m = { name, p: item.m.p, eq: [], lv: 1, avoid: [], tags: [], how: '', also: [] }, how = mode || item.mode;
+  if (how === item.mode) return { ...item, m, each: false, own: true, as: name };
+  if (how === 'cardio') return { m, sets: 1, mode: how, secs: 600, min: 10, own: true, as: name };
+  return { m, sets: 3, mode: how, ...(how === 'time' ? { secs: 30 } : { reps: 10 }), min: 4.2, own: true, as: name };
 }
 
 // "Surprise me": one of the two areas that have rested the longest.
@@ -2802,7 +2877,7 @@ function surpriseArea(history = [], rand = Math.random) {
   return ranked[Math.floor(rand() * 2)][0];
 }
 
-return { suggest, insteadOf, surpriseArea, MOVES, lookUp, AREAS, TIMES, GEAR, KINDS, LEVELS, AVOID, isLoose, minutesOf };
+return { suggest, insteadOf, namedMove, surpriseArea, MOVES, lookUp, AREAS, TIMES, GEAR, KINDS, LEVELS, AVOID, isLoose, minutesOf, trains };
 })();
 
 const app = (() => {
@@ -4687,8 +4762,8 @@ function renderRecForm() {
   const s = recSettings();
   recChips('rec-area', moves.AREAS, k => ask.areas.includes(k), k => {
     ask.areas = flip(ask.areas, k);
-    if (k === 'full') ask.areas = ask.areas.filter(a => a !== 'upper' && a !== 'lower'); // full body already covers both
-    else if (k === 'upper' || k === 'lower') ask.areas = ask.areas.filter(a => a !== 'full');
+    if (k === 'full') ask.areas = ask.areas.filter(a => !['upper', 'chest', 'back', 'lower'].includes(a)); // full body already covers them
+    else if (['upper', 'chest', 'back', 'lower'].includes(k)) ask.areas = ask.areas.filter(a => a !== 'full'); // upper body can go with the chest or the back: it adds the shoulders and arms
   });
   recChips('rec-time', moves.TIMES.map(n => [n, `${n} minutes`]), k => s.time === k, k => setRec({ time: k }));
   recChips('rec-gear', [['none', 'No equipment'], ...moves.GEAR], k => (k === 'none' ? !s.equip.length : s.equip.includes(k)),
@@ -4708,11 +4783,12 @@ function renderRecommend() {
   if (rec) renderRecResult(); else renderRecForm();
 }
 // Someone's own name for an exercise is used, so what they log lands on the graph they already have.
-function recName(m) {
+function recName({ m, as }) {
+  if (as) return as; // they typed or tapped this name themself
   const own = exercisesByRecent().find(ex => moves.lookUp(ex.name) === m);
   return own ? own.name : m.name;
 }
-const recItems = () => rec.items.map(({ m, sets: n, mode, reps, secs, each }) => ({ sets: n, exs: [{ name: recName(m), mode, ...(reps && { reps }), ...(secs && { secs }), ...(each && { each }) }] }));
+const recItems = () => rec.items.map(it => { const { sets: n, mode, reps, secs, each } = it; return { sets: n, exs: [{ name: recName(it), mode, ...(reps && { reps }), ...(secs && { secs }), ...(each && { each }) }] }; });
 function recommend(asked) {
   const o = { ...recSettings(), ...asked }, made = moves.suggest(o, recHistory());
   if (!made) { $('#rec-err').textContent = 'No exercise on the list fits all of those choices. Try adding equipment, picking another area, or skipping fewer exercises.'; $('#rec-err').focus(); return; }
@@ -4729,13 +4805,14 @@ $('#f-rec').addEventListener('submit', e => {
 $('#rec-surprise').addEventListener('click', () => recommend({ areas: [moves.surpriseArea(recHistory())], kinds: [], easy: ask.easy }));
 
 function renderRecResult() {
-  const { asked, items, warm } = rec, mins = moves.minutesOf(rec), list = recItems();
+  const { asked, items, warm } = rec, mins = moves.minutesOf(rec), list = recItems(), own = items.some(it => it.own);
   const joints = moves.AVOID.filter(([k]) => k !== 'jump' && asked.avoid.includes(k)).map(([, w]) => w.toLowerCase());
   $('#h-rec-result').textContent = rec.title;
   $('#rec-about').textContent = [
     `About ${mins} minutes, chosen for ${{ 1: 'someone new to exercise', 2: 'someone with some experience', 3: 'someone experienced' }[asked.level]}.`,
-    joints.length && `It leaves out exercises that are hard on the ${listWords(joints)}.`,
-    asked.avoid.includes('jump') && 'It has no jumping or running.',
+    joints.length && `${own ? "Uptrend's picks leave" : 'It leaves'} out exercises that are hard on the ${listWords(joints)}.`,
+    asked.avoid.includes('jump') && `${own ? "Uptrend's picks have" : 'It has'} no jumping or running.`,
+    rec.missing.length && `No ${rec.missing.join(' or ')} exercise on the list fits your other choices, so this workout leaves ${rec.missing.length > 1 ? 'those areas' : 'that area'} out.`,
     asked.time - mins > 7 && `Only ${plural(items.length, 'exercise')} ${items.length === 1 ? 'fits' : 'fit'} your choices, so this workout is shorter than the ${asked.time} minutes you picked. For a longer one, pick another area or more equipment.`,
   ].filter(Boolean).join(' ');
   $('#rec-warm-part').hidden = !warm.length;
@@ -4745,26 +4822,78 @@ function renderRecResult() {
     return h('li', { class: 'rec-item' },
       h('div', { class: 'rec-top' },
         h('span', { class: 'run-ex' }, h('strong', { text: x.name }), h('span', { class: 'meta', text: targetText(x, list[i].sets) })),
-        h('button', { type: 'button', class: 'btn btn-small', onclick: () => swapRec(i) }, 'Swap', of())),
-      h('details', { class: 'more-ex' }, h('summary', {}, 'How to do it', of()), h('p', { text: it.m.how })));
+        h('button', { type: 'button', class: 'btn btn-small', 'aria-haspopup': 'dialog', onclick: () => openSwap(i) }, 'Swap', of())),
+      it.m.how && h('details', { class: 'more-ex' }, h('summary', {}, 'How to do it', of()), h('p', { text: it.m.how })));
   }));
   $('#rec-save').hidden = !!rec.saved;
   $('#rec-saved').hidden = !rec.saved;
   $('#rec-saved-text').textContent = rec.saved ? `Saved to your program as ${rec.saved}. ` : '';
 }
-function swapRec(i) {
-  const old = rec.items[i], others = rec.items.map(it => it.m);
-  const find = () => moves.insteadOf(old, rec.asked, recHistory(), [...others, ...rec.seen[i]])[0];
-  let next = find();
-  if (!next && rec.seen[i].length) { rec.seen[i] = []; next = find(); } // every other choice has been shown, so start over
-  if (!next) { toast(`No other exercise on the list fits in place of ${recName(old.m)}.`); return; }
-  rec.seen[i].push(old.m);
-  rec.items[i] = next;
+/* ----- swapping an exercise: Uptrend picks one that trains the same body part, or the person names their own ----- */
+const swapDialog = $('#swap-dialog');
+let swapAt = 0; // the place in the workout that is being swapped
+function nextPick() {
+  const old = rec.items[swapAt], others = rec.items.map(it => it.m);
+  const find = seen => moves.insteadOf(old, rec.asked, recHistory(), [...others, ...seen])[0];
+  let next = find(rec.seen[swapAt]);
+  if (!next && rec.seen[swapAt].length) { rec.seen[swapAt] = []; next = find([]); } // every other choice has been shown, so start over
+  return next;
+}
+const inWorkout = name => rec.items.some(it => same(recName(it), name) || (moves.lookUp(name) && moves.lookUp(name) === it.m));
+function swapNames() {
+  const names = knownNames();
+  for (const m of moves.MOVES) if (!names.some(n => same(n, m.name) || moves.lookUp(n) === m)) names.push(m.name);
+  return names.filter(n => !inWorkout(n));
+}
+// Before anything is typed, the pills are exercises for the same body part, the person's own first.
+function renderSwapChips(typed = '') {
+  const { m } = rec.items[swapAt], what = moves.trains(m, rec.asked), hit = n => { const x = moves.lookUp(n); return x && moves.trains(x, rec.asked) === what; };
+  const fits = moves.insteadOf(rec.items[swapAt], rec.asked, recHistory(), rec.items.map(it => it.m)).map(it => recName(it));
+  const names = typed.trim() ? matching(swapNames(), typed).slice(0, 8) : [...new Set([...knownNames().filter(n => hit(n) && !inWorkout(n)), ...fits])].slice(0, 6);
+  $('#swap-chips').hidden = !names.length;
+  $('#swap-chips').replaceChildren(...pills(names, swapToOwn));
+  if (!typed.trim()) $('#swap-hint').textContent = names.length ? 'Tap one below, or type any exercise you like.' : 'Type any exercise you like.';
+}
+function clearSwapError() { $('#swap-err').textContent = ''; $('#swap-ex').removeAttribute('aria-invalid'); }
+function openSwap(i) {
+  swapAt = i;
+  const old = rec.items[i], what = moves.trains(old.m, rec.asked), any = !!nextPick();
+  $('#swap-title').textContent = `Swap ${recName(old)}`;
+  $('#swap-what').textContent = any ? `You'll get another ${what} that fits your answers.` : `No other ${what} on the list fits your answers. You can choose your own below.`;
+  $('#swap-auto').hidden = !any;
+  $('#swap-ex').value = '';
+  clearSwapError();
+  renderSwapChips();
+  swapDialog.showModal();
+  swapDialog.scrollTop = 0;
+  $('#swap-title').focus();
+}
+function closeSwap() {
+  swapDialog.close();
+  $('#rec-list').children[swapAt].querySelector('button').focus();
+}
+function putInPlace(next) {
+  const old = rec.items[swapAt];
+  rec.seen[swapAt].push(old.m);
+  rec.items[swapAt] = next;
   rec.saved = null; // the saved copy no longer matches
   renderRecResult();
-  $('#rec-list').children[i].querySelector('button').focus();
-  toast(`You swapped ${recName(old.m)} for ${recName(next.m)}.`);
+  closeSwap();
+  toast(`You swapped ${recName(old)} for ${recName(next)}.`);
 }
+function swapToOwn(raw) {
+  const fail = msg => { $('#swap-err').textContent = msg; $('#swap-ex').setAttribute('aria-invalid', 'true'); $('#swap-ex').focus(); };
+  const typed = store.cleanName(raw);
+  if (!typed) { fail('Tap an exercise, or type its name.'); return; }
+  if (inWorkout(typed)) { fail(`${typed} is already in this workout. Choose a different exercise.`); return; }
+  const ex = findEx(typed), last = lastLift(ex), guess = guessMode(typed);
+  putInPlace(moves.namedMove(ex ? ex.name : typed, last ? store.liftMode(last) : guess === 'reps' ? null : guess, rec.items[swapAt], rec.asked));
+}
+$('#swap-auto').addEventListener('click', () => putInPlace(nextPick()));
+$('#swap-ex').addEventListener('input', e => { clearSwapError(); renderSwapChips(finishName(e.target, swapNames(), e)); });
+$('#swap-cancel').addEventListener('click', closeSwap);
+swapDialog.addEventListener('cancel', e => { e.preventDefault(); closeSwap(); }); // the Escape key, or Back on Android
+$('#f-swap').addEventListener('submit', e => { e.preventDefault(); swapToOwn($('#swap-ex').value); });
 $('#rec-start').addEventListener('click', () => {
   const was = run;
   startRun({ planId: null, name: rec.title, items: recItems(), warm: rec.warm });
